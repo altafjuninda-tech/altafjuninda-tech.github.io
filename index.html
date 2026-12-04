@@ -324,20 +324,25 @@
             text-decoration: none;
         }
 
+        /* Area sentuh titik tiga diperbesar & anti double-tap zoom */
         .admin-toggle {
-            margin-top: 14px;
-            font-size: 11px;
+            margin-top: 8px;
+            padding: 14px 36px;
+            font-size: 14px;
+            letter-spacing: 3px;
             color: #9ca3af;
-            text-decoration: none;
+            background: transparent;
+            border: none;
             cursor: pointer;
             display: inline-block;
+            touch-action: manipulation;
             user-select: none;
             -webkit-user-select: none;
         }
 
         #admin-panel {
             display: none;
-            margin-top: 12px;
+            margin-top: 8px;
             background: #f9fafb;
             padding: 14px;
             border-radius: 14px;
@@ -497,8 +502,8 @@
         <a href="https://wa.me/6285293306853" target="_blank" rel="noopener">📞 0852-9330-6853</a>
     </div>
 
-    <!-- Pemicu Rahasia Admin (ketuk 5x dalam 2.5 detik + PIN) -->
-    <div class="admin-toggle" id="admin-toggle" onclick="ketukAdminRahasia()">• • •</div>
+    <!-- Pemicu Rahasia Admin (ketuk cepat 5x + PIN) -->
+    <button type="button" class="admin-toggle" id="admin-toggle" onclick="ketukAdminRahasia()">• • •</button>
     <div id="admin-panel">
         <label>Jumlah Stok Risol Hari Ini (pcs):</label>
         <div class="stock-set-row">
@@ -506,6 +511,7 @@
             <button type="button" class="btn-set-stock" onclick="terapkanStokHarian()">✅ Simpan Stok</button>
         </div>
 
+        <!-- [WAJIB ISI 3] Bisa langsung isi URL Apps Script di value bawah ini atau lewat HP -->
         <label>URL Apps Script Proxy:</label>
         <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/XXXXXXXX/exec" onchange="simpanKonfigurasiAdmin()">
 
@@ -521,7 +527,9 @@
 </div>
 
 <script>
-    const ADMIN_PIN = "1234";
+    // [WAJIB ISI 2] Ganti PIN Admin 4 digit di bawah ini sesuai keinginanmu:
+    const ADMIN_PIN = "174715";
+
     const STORAGE_KEY_CFG = "vending_risol_admin_cfg_v1";
     const STORAGE_KEY_STOCK = "vending_risol_remaining_stock_v1";
     const WA_PENGELOLA = "6285293306853";
@@ -661,7 +669,7 @@
         }
 
         const now = Date.now();
-        if (now - lastSecretTapAt > 2500) {
+        if (now - lastSecretTapAt > 3500) {
             secretTapCount = 0;
         }
         lastSecretTapAt = now;
@@ -673,3 +681,264 @@
             if (pinInput === ADMIN_PIN) {
                 isAdminUnlocked = true;
                 perbaruiTampilanKunciAdmin();
+            } else if (pinInput !== null) {
+                alert("PIN salah.");
+            }
+        }
+    }
+
+    function kunciModeAdmin() {
+        isAdminUnlocked = false;
+        simpanKonfigurasiAdmin();
+        perbaruiTampilanKunciAdmin();
+    }
+
+    function klikTombolBluetooth() {
+        if (!isAdminUnlocked) return;
+        hubungkanBluetooth();
+    }
+
+    function setStatus(teks, bg = "#f3f4f6", color = "#4b5563") {
+        const box = document.getElementById('status-box');
+        box.innerText = teks;
+        box.style.background = bg;
+        box.style.color = color;
+    }
+
+    function tampilkanBuktiRefund(orderInfo, jumlahKeluar) {
+        if (!orderInfo) return;
+        const kurang = Math.max(0, orderInfo.qtyPaid - jumlahKeluar);
+        const nominalRefund = kurang * HARGA_PER_PCS;
+
+        const detailHtml =
+            `<strong>Order ID:</strong> ${orderInfo.orderId}<br>` +
+            `<strong>Waktu:</strong> ${orderInfo.paidAt}<br>` +
+            `<strong>Dibayar:</strong> ${orderInfo.qtyPaid} risol (Rp ${(orderInfo.qtyPaid * HARGA_PER_PCS).toLocaleString('id-ID')})<br>` +
+            `<strong>Keluar dari mesin:</strong> ${jumlahKeluar} risol<br>` +
+            `<strong>Selisih pengembalian:</strong> ${kurang} risol (Rp ${nominalRefund.toLocaleString('id-ID')})`;
+
+        document.getElementById('refund-detail-text').innerHTML = detailHtml;
+
+        const teksWA = encodeURIComponent(
+            `Halo pengelola Vending Risol, transaksi saya sudah lunas tetapi risol tidak keluar penuh.\n` +
+            `Order ID: ${orderInfo.orderId}\n` +
+            `Dibayar: ${orderInfo.qtyPaid} pcs\n` +
+            `Keluar: ${jumlahKeluar} pcs\n` +
+            `Selisih: Rp ${nominalRefund.toLocaleString('id-ID')}`
+        );
+        document.getElementById('btn-wa-refund').href = `https://wa.me/${WA_PENGELOLA}?text=${teksWA}`;
+        document.getElementById('refund-card').classList.add('active');
+    }
+
+    function tutupKartuRefund() {
+        document.getElementById('refund-card').classList.remove('active');
+    }
+
+    function tanganiPesanESP32(pesanRaw) {
+        const pesan = pesanRaw.trim();
+        const upper = pesan.toUpperCase();
+
+        if (upper.startsWith("SELESAI:")) {
+            const bagian = pesan.substring(8).split("/");
+            if (bagian.length === 2) {
+                const keluar = parseInt(bagian[0], 10);
+                const total = parseInt(bagian[1], 10);
+                if (!isNaN(keluar) && !isNaN(total) && keluar < total && lastPaidOrder) {
+                    tampilkanBuktiRefund(lastPaidOrder, keluar);
+                    lastPaidOrder = null;
+                    return;
+                }
+            }
+            lastPaidOrder = null;
+            if (!isSoldOut) {
+                setStatus("Selesai! Silakan ambil risol Anda.", "#dcfce7", "#15803d");
+            }
+        } else if (upper.includes("HABIS")) {
+            if (lastPaidOrder) {
+                tampilkanBuktiRefund(lastPaidOrder, 0);
+                lastPaidOrder = null;
+            }
+            kosongkanStokSekarang();
+        } else if (pesan && !isSoldOut) {
+            setStatus("ESP32: " + pesan, "#ecfdf5", "#047857");
+        }
+    }
+
+    async function hubungkanBluetooth() {
+        try {
+            setStatus("Mencari perangkat Bluetooth...", "#f3f4f6", "#4b5563");
+            bluetoothDevice = await navigator.bluetooth.requestDevice({
+                filters: [{ name: 'VendingRisol_ESP32' }],
+                optionalServices: [SERVICE_UUID, TX_CHARACTERISTIC_UUID]
+            });
+
+            const server = await bluetoothDevice.gatt.connect();
+            const service = await server.getPrimaryService(SERVICE_UUID);
+            gattCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+            try {
+                if (gattCharacteristic.properties && gattCharacteristic.properties.notify) {
+                    await gattCharacteristic.startNotifications();
+                    gattCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+                        const pesan = new TextDecoder().decode(event.target.value);
+                        tanganiPesanESP32(pesan);
+                    });
+                }
+            } catch (_) {}
+
+            setStatus("Terhubung ke ESP32 via Bluetooth!", "#dcfce7", "#15803d");
+            const btnBt = document.getElementById('btn-connect-bt');
+            btnBt.classList.add('connected');
+            btnBt.innerText = "✓ Bluetooth Terhubung";
+        } catch (error) {
+            setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
+        }
+    }
+
+    async function kirimPerintahBluetooth(perintah) {
+        if (!gattCharacteristic) return;
+        const encoder = new TextEncoder();
+        await gattCharacteristic.writeValue(encoder.encode(perintah));
+    }
+
+    function ubahQty(delta) {
+        if (isSoldOut || remainingStock <= 0) return;
+        const batasMaks = Math.min(5, remainingStock);
+        qty += delta;
+        if (qty < 1) qty = 1;
+        if (qty > batasMaks) qty = batasMaks;
+        perbaruiLabelQtyHarga();
+    }
+
+    async function prosesBeli() {
+        if (isSoldOut || remainingStock <= 0) {
+            perbaruiTampilanStok();
+            return;
+        }
+        if (qty > remainingStock) {
+            qty = remainingStock;
+            perbaruiLabelQtyHarga();
+        }
+
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
+        const totalHarga = qty * HARGA_PER_PCS;
+
+        tutupKartuRefund();
+        isClaiming = false;
+        kunciPilihanJumlah(true);
+        document.getElementById('btn-beli').style.display = 'none';
+        setStatus("Membuat kode QRIS...", "#f3f4f6", "#4b5563");
+
+        try {
+            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=charge&qty=${qty}`);
+            const data = await res.json();
+
+            if (data.ok) {
+                currentOrderId = data.order_id;
+                document.getElementById('qr-image').src = data.qr_url;
+                document.getElementById('qris-total-amount').innerText = "Rp " + totalHarga.toLocaleString('id-ID');
+                document.getElementById('qr-section').style.display = 'block';
+
+                setStatus("Menunggu pembayaran QRIS...", "#fef3c7", "#b45309");
+                pollTimer = setInterval(cekStatus, 3000);
+            } else {
+                alert("Gagal membuat QRIS: " + (data.error || "Coba lagi"));
+                batalkanTransaksi("Gagal membuat QRIS.");
+            }
+        } catch (err) {
+            alert("Gagal terhubung ke server pembayaran.");
+            batalkanTransaksi("Gagal terhubung ke server.");
+        }
+    }
+
+    async function cekStatus() {
+        if (isClaiming || !currentOrderId) return;
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
+
+        try {
+            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=status&order_id=${encodeURIComponent(currentOrderId)}`);
+            const data = await res.json();
+
+            if (data.ok && (data.status === "settlement" || data.status === "capture")) {
+                clearInterval(pollTimer);
+                isClaiming = true;
+                setStatus("Pembayaran LUNAS! Memverifikasi klaim...", "#dcfce7", "#15803d");
+                klaimDanDispense();
+            } else if (["expire", "cancel", "deny", "failure"].includes(data.status)) {
+                clearInterval(pollTimer);
+                batalkanTransaksi("Pembayaran dibatalkan atau kedaluwarsa.");
+            }
+        } catch (e) {}
+    }
+
+    async function klaimDanDispense() {
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
+
+        try {
+            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=claim&order_id=${encodeURIComponent(currentOrderId)}`);
+            const data = await res.json();
+
+            if (data.ok) {
+                lastPaidOrder = {
+                    orderId: currentOrderId,
+                    qtyPaid: data.qty,
+                    paidAt: new Date().toLocaleString('id-ID')
+                };
+
+                remainingStock = Math.max(0, remainingStock - data.qty);
+                simpanSisaStok();
+
+                await kirimPerintahBluetooth("DISPENSE_" + data.qty);
+                setStatus("Lunas! Risol sedang dikeluarkan. Selamat menikmati!", "#dcfce7", "#15803d");
+            } else {
+                setStatus("Klaim gagal: " + (data.error || "tidak diketahui"), "#fee2e2", "#b91c1c");
+            }
+        } catch (err) {
+            const detail = err && err.message ? err.message : "kesalahan jaringan";
+            setStatus("Gagal memverifikasi klaim ke server (" + detail + ").", "#fee2e2", "#b91c1c");
+        } finally {
+            isClaiming = false;
+            setTimeout(() => {
+                resetTampilanAwal();
+                perbaruiTampilanStok();
+            }, 6000);
+        }
+    }
+
+    function batalkanTransaksi(pesan) {
+        clearInterval(pollTimer);
+        isClaiming = false;
+        setStatus(pesan, "#f3f4f6", "#4b5563");
+        resetTampilanAwal();
+        perbaruiTampilanStok();
+    }
+
+    function resetTampilanAwal() {
+        currentOrderId = "";
+        isClaiming = false;
+        kunciPilihanJumlah(false);
+        document.getElementById('qr-section').style.display = 'none';
+        if (!isSoldOut && remainingStock > 0) {
+            document.getElementById('btn-beli').style.display = 'block';
+        }
+    }
+
+    function kunciPilihanJumlah(isLocked) {
+        const box = document.getElementById('selector-box');
+        if (isLocked) {
+            box.style.opacity = '0.45';
+            box.style.pointerEvents = 'none';
+        } else {
+            box.style.opacity = '1';
+            box.style.pointerEvents = 'auto';
+        }
+    }
+
+    muatKonfigurasiAdmin();
+    perbaruiTampilanKunciAdmin();
+</script>
+</body>
+</html>
