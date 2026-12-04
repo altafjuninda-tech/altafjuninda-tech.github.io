@@ -324,7 +324,6 @@
             text-decoration: none;
         }
 
-        /* Area sentuh titik tiga diperbesar & anti double-tap zoom */
         .admin-toggle {
             margin-top: 8px;
             padding: 14px 36px;
@@ -408,7 +407,15 @@
             cursor: pointer;
         }
 
+        .btn-mini.reset-esp-btn {
+            flex: 1 1 100%;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #93c5fd;
+        }
+
         .btn-mini.lock-btn {
+            flex: 1 1 100%;
             background: #111827;
             color: #ffffff;
             border-color: #111827;
@@ -511,7 +518,6 @@
             <button type="button" class="btn-set-stock" onclick="terapkanStokHarian()">✅ Simpan Stok</button>
         </div>
 
-        <!-- [WAJIB ISI 3] Bisa langsung isi URL Apps Script di value bawah ini atau lewat HP -->
         <label>URL Apps Script Proxy:</label>
         <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/XXXXXXXX/exec" onchange="simpanKonfigurasiAdmin()">
 
@@ -519,15 +525,15 @@
         <input type="text" id="cfg-secret" value="Altafjunindavendingmachine174715" onchange="simpanKonfigurasiAdmin()">
 
         <div class="admin-actions">
+            <button type="button" class="btn-mini reset-esp-btn" onclick="resetMotorESP32Manual()">🔄 Reset Motor ESP32 (Mulai dari Motor 1)</button>
             <button type="button" class="btn-mini" onclick="kosongkanStokSekarang()">🛑 Tandai Habis (0)</button>
             <button type="button" class="btn-mini" onclick="simpanKonfigurasiAdmin()">💾 Simpan URL & Secret</button>
-            <button type="button" class="btn-mini lock-btn" style="flex: 1 1 100%;" onclick="kunciModeAdmin()">🔒 Kunci Layar</button>
+            <button type="button" class="btn-mini lock-btn" onclick="kunciModeAdmin()">🔒 Kunci Layar</button>
         </div>
     </div>
 </div>
 
 <script>
-    // [WAJIB ISI 2] Ganti PIN Admin 4 digit di bawah ini sesuai keinginanmu:
     const ADMIN_PIN = "174715";
 
     const STORAGE_KEY_CFG = "vending_risol_admin_cfg_v1";
@@ -538,7 +544,7 @@
     let gattCharacteristic = null;
     const HARGA_PER_PCS = 5000;
     let qty = 1;
-    let remainingStock = 10;
+    let remainingStock = 40;
     let currentOrderId = "";
     let lastPaidOrder = null;
     let pollTimer = null;
@@ -585,7 +591,21 @@
         document.getElementById('cfg-daily-stock').value = remainingStock;
     }
 
-    function terapkanStokHarian() {
+    async function resetMotorESP32Manual() {
+        if (!gattCharacteristic) {
+            alert("Bluetooth belum terhubung ke ESP32. Hubungkan Bluetooth dulu.");
+            return;
+        }
+        try {
+            await kirimPerintahBluetooth("RESET_STOK");
+            setStatus("Motor ESP32 di-reset: mulai kembali dari Motor 1.", "#dbeafe", "#1e40af");
+            alert("Perintah reset terkirim! ESP32 akan mulai dari Motor 1.");
+        } catch (err) {
+            alert("Gagal mengirim perintah reset ke ESP32.");
+        }
+    }
+
+    async function terapkanStokHarian() {
         const inputVal = parseInt(document.getElementById('cfg-daily-stock').value, 10);
         if (isNaN(inputVal) || inputVal < 0) {
             alert("Masukkan jumlah stok yang valid (0 atau lebih).");
@@ -594,11 +614,11 @@
         remainingStock = inputVal;
         simpanSisaStok();
         if (remainingStock > 0) {
-            kirimPerintahBluetooth("RESET_STOK").catch(() => {});
+            await kirimPerintahBluetooth("RESET_STOK").catch(() => {});
             tutupKartuRefund();
         }
         perbaruiTampilanStok();
-        alert("Stok risol diperbarui menjadi " + remainingStock + " pcs.");
+        alert("Stok risol diperbarui menjadi " + remainingStock + " pcs" + (gattCharacteristic ? " & ESP32 di-reset ke Motor 1." : "."));
     }
 
     function kosongkanStokSekarang() {
@@ -786,7 +806,12 @@
                 }
             } catch (_) {}
 
-            setStatus("Terhubung ke ESP32 via Bluetooth!", "#dcfce7", "#15803d");
+            // Otomatis reset jalur motor ESP32 agar mulai dari Motor 1 saat baru tersambung
+            if (remainingStock > 0) {
+                await kirimPerintahBluetooth("RESET_STOK").catch(() => {});
+            }
+
+            setStatus("Terhubung ke ESP32 (siap mulai dari Motor 1)!", "#dcfce7", "#15803d");
             const btnBt = document.getElementById('btn-connect-bt');
             btnBt.classList.add('connected');
             btnBt.innerText = "✓ Bluetooth Terhubung";
