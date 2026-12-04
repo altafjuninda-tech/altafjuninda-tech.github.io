@@ -5,156 +5,225 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Risol Vending Machine</title>
     <style>
-        * { box-sizing: border-box; font-family: 'Poppins', 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
-        
-        body { 
-            background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 100%); 
-            color: #1f2937; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            min-height: 100vh; 
-            padding: 16px; 
+        :root {
+            --bg-top: #fff7ed;
+            --bg-bottom: #fef2f2;
+            --card: #ffffff;
+            --ink: #111827;
+            --muted: #6b7280;
+            --brand: #b91c1c;
+            --brand-bright: #dc2626;
+            --brand-soft: #fee2e2;
+            --emerald: #059669;
+            --emerald-soft: #ecfdf5;
+            --amber: #b45309;
+            --amber-soft: #fef3c7;
+            --border: #e5e7eb;
         }
 
-        .card { 
-            background: #ffffff; 
-            border-radius: 24px; 
-            box-shadow: 0 20px 40px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05); 
-            width: 100%; 
-            max-width: 420px; 
-            padding: 28px 24px; 
-            text-align: center; 
-            position: relative;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.8);
+        * { box-sizing: border-box; font-family: 'Poppins', 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
+
+        body {
+            background: linear-gradient(145deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+            color: var(--ink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 26px;
+            box-shadow: 0 22px 45px rgba(153, 27, 27, 0.09), 0 2px 6px rgba(0, 0, 0, 0.04);
+            width: 100%;
+            max-width: 420px;
+            padding: 26px 22px;
+            text-align: center;
+            border: 1px solid #fee2e2;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
         .brand-badge {
-            background: #fee2e2;
-            color: #dc2626;
-            font-size: 12px;
+            background: var(--brand-soft);
+            color: var(--brand-bright);
+            font-size: 11px;
             font-weight: 700;
-            padding: 6px 16px;
-            border-radius: 50px;
-            display: inline-block;
-            margin-bottom: 12px;
-            letter-spacing: 0.5px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
             text-transform: uppercase;
         }
 
-        h1 { font-size: 24px; color: #991b1b; font-weight: 800; margin-bottom: 4px; }
-        p.subtitle { font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+        .stock-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            border: 1px solid #a7f3d0;
+        }
 
-        .btn-bt { 
-            background: #0288d1; 
-            color: white; 
-            border: none; 
-            padding: 12px 18px; 
-            border-radius: 12px; 
-            font-weight: 600; 
+        .stock-pill.empty {
+            background: #fef2f2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        h1 { font-size: 25px; color: #991b1b; font-weight: 800; margin-bottom: 4px; }
+        p.subtitle { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+        .btn-bt {
+            background: #0284c7;
+            color: #ffffff;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-weight: 700;
             font-size: 13px;
-            margin-bottom: 20px; 
-            cursor: pointer; 
-            width: 100%; 
-            box-shadow: 0 4px 12px rgba(2, 136, 209, 0.25);
-            transition: all 0.2s ease;
+            margin-bottom: 16px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
+            transition: transform 0.15s ease, background 0.2s ease;
         }
         .btn-bt:active { transform: scale(0.98); }
-
-        /* Container Pilihan Jumlah (Bisa Terkunci) */
-        .order-selector-box {
-            background: #fafafa;
-            border: 2px solid #f3f4f6;
-            border-radius: 18px;
-            padding: 16px;
-            margin-bottom: 20px;
-            transition: all 0.3s ease;
-        }
-        .order-selector-box.disabled {
-            opacity: 0.4;
-            pointer-events: none;
-            filter: grayscale(80%);
+        .btn-bt.connected {
+            background: var(--emerald);
+            box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
         }
 
-        .qty-container { display: flex; justify-content: center; align-items: center; gap: 20px; margin: 10px 0; }
-        
-        .btn-qty { 
-            background: #ffffff; 
-            border: 2px solid #e5e7eb; 
-            color: #1f2937;
-            width: 48px; 
-            height: 48px; 
-            border-radius: 14px; 
-            font-size: 22px; 
-            font-weight: bold; 
-            cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            transition: all 0.2s;
-        }
-        .btn-qty:active { background: #f3f4f6; transform: scale(0.95); }
-
-        .qty-display { font-size: 32px; font-weight: 800; color: #111827; min-width: 40px; }
-
-        .price-tag { font-size: 20px; font-weight: 800; color: #059669; margin-top: 8px; }
-
-        .btn-primary { 
-            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); 
-            color: white; 
-            border: none; 
-            width: 100%; 
-            padding: 16px; 
-            border-radius: 14px; 
-            font-size: 16px; 
-            font-weight: 700; 
-            cursor: pointer; 
-            box-shadow: 0 8px 20px rgba(220, 38, 38, 0.3);
-            transition: all 0.2s ease;
-        }
-        .btn-primary:active { transform: scale(0.98); }
-        .btn-primary:disabled { background: #d1d5db; box-shadow: none; cursor: not-allowed; }
-
-        /* Section QRIS Modern */
-        #qr-section { 
-            display: none; 
-            margin-top: 20px; 
-            background: #ffffff;
-            border: 2px solid #fef3c7;
+        /* Banner Saat Risol Habis */
+        .sold-out-card {
+            display: none;
+            background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+            border: 1.5px solid #fca5a5;
             border-radius: 20px;
             padding: 20px 16px;
-            box-shadow: 0 10px 25px rgba(217, 119, 6, 0.1);
-            animation: fadeIn 0.4s ease-out;
+            margin-bottom: 18px;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .sold-out-card.active { display: block; }
+        .sold-out-emoji { font-size: 36px; margin-bottom: 6px; }
+        .sold-out-title { font-size: 18px; font-weight: 800; color: #991b1b; margin-bottom: 6px; }
+        .sold-out-text { font-size: 12.5px; color: #7f1d1d; line-height: 1.5; }
+
+        /* Pilihan Jumlah Risol */
+        .order-selector-box {
+            background: #fffbeb;
+            border: 1.5px solid #fde68a;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            transition: all 0.25s ease;
+        }
+        .order-selector-box.hidden { display: none; }
+
+        .selector-label {
+            font-size: 11.5px;
+            color: #92400e;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .qty-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin: 12px 0;
+        }
+
+        .btn-qty {
+            background: #ffffff;
+            border: 2px solid #f59e0b;
+            color: #92400e;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.15);
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+        .btn-qty:active { transform: scale(0.94); background: #fef3c7; }
+
+        .qty-display { font-size: 32px; font-weight: 800; color: var(--ink); min-width: 38px; }
+        .price-tag { font-size: 20px; font-weight: 800; color: var(--emerald); margin-top: 6px; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--brand-bright) 0%, var(--brand) 100%);
+            color: #ffffff;
+            border: none;
+            width: 100%;
+            padding: 16px;
+            border-radius: 15px;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(220, 38, 38, 0.25);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-primary:disabled {
+            background: #d1d5db;
+            color: #6b7280;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Section QRIS */
+        #qr-section {
+            display: none;
+            margin-top: 18px;
+            background: #ffffff;
+            border: 2px solid #fde68a;
+            border-radius: 20px;
+            padding: 18px 16px;
+            box-shadow: 0 10px 24px rgba(217, 119, 6, 0.1);
+            animation: fadeIn 0.35s ease-out;
         }
 
         .total-pay-box {
-            background: #ecfdf5;
+            background: var(--emerald-soft);
             border: 1px solid #a7f3d0;
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 12px;
             margin-bottom: 14px;
         }
-        .total-pay-label { font-size: 12px; color: #047857; font-weight: 600; text-transform: uppercase; }
-        .total-pay-amount { font-size: 26px; font-weight: 800; color: #065f46; }
+        .total-pay-label { font-size: 11px; color: #047857; font-weight: 700; text-transform: uppercase; }
+        .total-pay-amount { font-size: 25px; font-weight: 800; color: #065f46; }
 
-        #qr-image { 
-            width: 210px; 
-            height: 210px; 
-            margin: 12px auto; 
-            display: block; 
+        #qr-image {
+            width: 210px;
+            height: 210px;
+            margin: 10px auto;
+            display: block;
             border-radius: 14px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border);
             padding: 6px;
-            background: #fff;
+            background: #ffffff;
         }
 
         .qris-warning-badge {
-            background: #fffbebf5;
+            background: #fffbeb;
             border: 1px solid #fde68a;
             color: #92400e;
             font-size: 12px;
             font-weight: 600;
             padding: 10px;
-            border-radius: 10px;
+            border-radius: 12px;
             margin-top: 10px;
             line-height: 1.4;
         }
@@ -165,32 +234,74 @@
             border: 1px solid #d1d5db;
             width: 100%;
             padding: 12px;
-            border-radius: 10px;
+            border-radius: 12px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             margin-top: 14px;
             cursor: pointer;
-            transition: all 0.2s;
         }
         .btn-secondary:hover { background: #e5e7eb; }
 
-        /* Status Display */
-        #status-box { 
-            margin-top: 18px; 
-            padding: 12px 16px; 
-            border-radius: 12px; 
-            font-size: 13px; 
-            font-weight: 700; 
-            background: #f3f4f6; 
-            color: #4b5563; 
+        /* Kotak Status */
+        #status-box {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            background: #f3f4f6;
+            color: #4b5563;
+            line-height: 1.4;
         }
 
-        .admin-toggle { margin-top: 24px; font-size: 11px; color: #9ca3af; text-decoration: underline; cursor: pointer; }
-        #admin-panel { display: none; margin-top: 12px; background: #f9fafb; padding: 12px; border-radius: 10px; text-align: left; font-size: 11px; border: 1px solid #e5e7eb; }
-        #admin-panel input { width: 100%; padding: 8px; margin: 4px 0 10px 0; border: 1px solid #d1d5db; border-radius: 6px; }
+        .admin-toggle {
+            margin-top: 20px;
+            font-size: 11px;
+            color: #9ca3af;
+            text-decoration: underline;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        #admin-panel {
+            display: none;
+            margin-top: 12px;
+            background: #f9fafb;
+            padding: 14px;
+            border-radius: 14px;
+            text-align: left;
+            font-size: 11.5px;
+            border: 1px solid var(--border);
+        }
+
+        #admin-panel input {
+            width: 100%;
+            padding: 8px 10px;
+            margin: 4px 0 10px 0;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .btn-mini {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
     </style>
@@ -198,16 +309,30 @@
 <body>
 
 <div class="card">
-    <span class="brand-badge">OTOMATIS & SEGAR</span>
+    <div class="top-row">
+        <span class="brand-badge">OTOMATIS & SEGAR</span>
+        <span id="stock-pill" class="stock-pill">STOK TERSEDIA</span>
+    </div>
+
     <h1>🥐 Vending Risol</h1>
     <p class="subtitle">Pilih jumlah, bayar QRIS, risol keluar otomatis</p>
-    
-    <!-- Tombol Hubungkan Bluetooth -->
-    <button class="btn-bt" id="btn-connect-bt" onclick="hubungkanBluetooth()">📡 Hubungkan ke ESP32 (Bluetooth)</button>
+
+    <button class="btn-bt" id="btn-connect-bt" onclick="hubungkanBluetooth()">
+        📡 Hubungkan ke ESP32 (Bluetooth)
+    </button>
+
+    <!-- Tampilan Saat Risol Habis -->
+    <div id="sold-out-card" class="sold-out-card">
+        <div class="sold-out-emoji">🫙</div>
+        <div class="sold-out-title">Mohon Maaf, Risol Habis</div>
+        <div class="sold-out-text">
+            Stok risol di mesin sedang kosong. Silakan cek kembali setelah pengisian ulang.
+        </div>
+    </div>
 
     <!-- Pilihan Jumlah Risol -->
     <div class="order-selector-box" id="selector-box">
-        <p style="font-size: 12px; color: #6b7280; font-weight: 600;">JUMLAH RISOL</p>
+        <p class="selector-label">JUMLAH RISOL</p>
         <div class="qty-container">
             <button class="btn-qty" id="btn-minus" onclick="ubahQty(-1)">-</button>
             <span class="qty-display" id="label-qty">1</span>
@@ -230,7 +355,8 @@
         <img id="qr-image" src="" alt="Kode QRIS Pembayaran">
 
         <div class="qris-warning-badge">
-            ⚠️ <strong>PERHATIAN:</strong><br>1 Kode QRIS ini hanya berlaku untuk 1 kali pembayaran / 1 pembeli.
+            ⚠️ <strong>PERHATIAN:</strong><br>
+            1 Kode QRIS ini hanya berlaku untuk 1 kali pembayaran / 1 pembeli.
         </div>
 
         <button class="btn-secondary" onclick="batalkanTransaksi('Pesanan dibatalkan. Silakan buat pesanan baru.')">
@@ -246,26 +372,68 @@
     <div id="admin-panel">
         <label>URL Apps Script Proxy:</label>
         <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/XXXXXXXX/exec">
-        
+
         <label>Secret Key Apps Script:</label>
         <input type="text" id="cfg-secret" value="GANTI_DENGAN_KATA_RAHASIA">
+
+        <div class="admin-actions">
+            <button type="button" class="btn-mini" onclick="aturStokHabis(false)">✅ Reset Stok Tersedia</button>
+            <button type="button" class="btn-mini" onclick="aturStokHabis(true)">🛑 Tandai Habis</button>
+        </div>
     </div>
 </div>
 
 <script>
     let bluetoothDevice = null;
     let gattCharacteristic = null;
-    let HARGA_PER_PCS = 5000;
+    const HARGA_PER_PCS = 5000;
     let qty = 1;
     let currentOrderId = "";
     let pollTimer = null;
+    let isSoldOut = false;
 
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    // Opsional jika ESP32 mengirim notifikasi balik lewat characteristic terpisah (TX)
+    const TX_CHARACTERISTIC_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    function setStatus(teks, bg = "#f3f4f6", color = "#4b5563") {
+        const box = document.getElementById('status-box');
+        box.innerText = teks;
+        box.style.background = bg;
+        box.style.color = color;
+    }
+
+    function aturStokHabis(habis) {
+        isSoldOut = habis;
+        const soldOutCard = document.getElementById('sold-out-card');
+        const selectorBox = document.getElementById('selector-box');
+        const btnBeli = document.getElementById('btn-beli');
+        const stockPill = document.getElementById('stock-pill');
+
+        if (habis) {
+            clearInterval(pollTimer);
+            document.getElementById('qr-section').style.display = 'none';
+            soldOutCard.classList.add('active');
+            selectorBox.classList.add('hidden');
+            btnBeli.style.display = 'none';
+            stockPill.textContent = "STOK HABIS";
+            stockPill.classList.add('empty');
+            setStatus("Risol sedang habis. Pembelian dikunci sementara.", "#fef2f2", "#b91c1c");
+        } else {
+            soldOutCard.classList.remove('active');
+            selectorBox.classList.remove('hidden');
+            btnBeli.style.display = 'block';
+            btnBeli.disabled = false;
+            stockPill.textContent = "STOK TERSEDIA";
+            stockPill.classList.remove('empty');
+            setStatus("Stok tersedia. Silakan pilih jumlah risol.", "#ecfdf5", "#047857");
+        }
+    }
 
     async function hubungkanBluetooth() {
         try {
-            document.getElementById('status-box').innerText = "Mencari perangkat Bluetooth...";
+            setStatus("Mencari perangkat Bluetooth...", "#f3f4f6", "#4b5563");
             bluetoothDevice = await navigator.bluetooth.requestDevice({
                 filters: [{ name: 'VendingRisol_ESP32' }],
                 optionalServices: [SERVICE_UUID]
@@ -275,16 +443,28 @@
             const service = await server.getPrimaryService(SERVICE_UUID);
             gattCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
 
-            document.getElementById('status-box').innerText = "Terhubung ke ESP32 via Bluetooth!";
-            document.getElementById('status-box').style.background = "#dcfce7";
-            document.getElementById('status-box').style.color = "#15803d";
-            
-            document.getElementById('btn-connect-bt').style.background = "#059669";
-            document.getElementById('btn-connect-bt').innerText = "✓ Bluetooth Terhubung";
+            // Coba aktifkan notifikasi dari ESP32 jika TX characteristic tersedia
+            try {
+                const txChar = await service.getCharacteristic(TX_CHARACTERISTIC_UUID);
+                await txChar.startNotifications();
+                txChar.addEventListener('characteristicvaluechanged', (event) => {
+                    const pesan = new TextDecoder().decode(event.target.value).trim();
+                    if (pesan.toUpperCase().includes("HABIS")) {
+                        aturStokHabis(true);
+                    } else if (pesan) {
+                        setStatus("ESP32: " + pesan, "#ecfdf5", "#047857");
+                    }
+                });
+            } catch (_) {
+                // Abaikan jika ESP32 belum memakai TX characteristic terpisah
+            }
+
+            setStatus("Terhubung ke ESP32 via Bluetooth!", "#dcfce7", "#15803d");
+            const btnBt = document.getElementById('btn-connect-bt');
+            btnBt.classList.add('connected');
+            btnBt.innerText = "✓ Bluetooth Terhubung";
         } catch (error) {
-            document.getElementById('status-box').innerText = "Gagal koneksi Bluetooth.";
-            document.getElementById('status-box').style.background = "#fee2e2";
-            document.getElementById('status-box').style.color = "#b91c1c";
+            setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
         }
     }
 
@@ -295,25 +475,26 @@
     }
 
     function ubahQty(delta) {
+        if (isSoldOut) return;
         qty += delta;
         if (qty < 1) qty = 1;
         if (qty > 5) qty = 5;
-        
-        let totalHarga = qty * HARGA_PER_PCS;
+
+        const totalHarga = qty * HARGA_PER_PCS;
         document.getElementById('label-qty').innerText = qty;
         document.getElementById('label-total').innerText = "Total: Rp " + totalHarga.toLocaleString('id-ID');
     }
 
     async function prosesBeli() {
-        const proxyUrl = document.getElementById('cfg-proxy').value;
-        const secret = document.getElementById('cfg-secret').value;
+        if (isSoldOut) return;
 
-        let totalHarga = qty * HARGA_PER_PCS;
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
+        const totalHarga = qty * HARGA_PER_PCS;
 
-        // Kunci selector jumlah agar pembeli tidak ubah saat QRIS dibuat
         kunciPilihanJumlah(true);
         document.getElementById('btn-beli').style.display = 'none';
-        document.getElementById('status-box').innerText = "Membuat kode QRIS...";
+        setStatus("Membuat kode QRIS...", "#f3f4f6", "#4b5563");
 
         try {
             const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=charge&qty=${qty}`);
@@ -322,15 +503,10 @@
             if (data.ok) {
                 currentOrderId = data.order_id;
                 document.getElementById('qr-image').src = data.qr_url;
-                
-                // Tampilkan nominal harga di atas QRIS
                 document.getElementById('qris-total-amount').innerText = "Rp " + totalHarga.toLocaleString('id-ID');
                 document.getElementById('qr-section').style.display = 'block';
-                
-                document.getElementById('status-box').innerText = "Menunggu pembayaran QRIS...";
-                document.getElementById('status-box').style.background = "#fef3c7";
-                document.getElementById('status-box').style.color = "#b45309";
-                
+
+                setStatus("Menunggu pembayaran QRIS...", "#fef3c7", "#b45309");
                 pollTimer = setInterval(cekStatus, 3000);
             } else {
                 alert("Gagal membuat QRIS: " + (data.error || "Coba lagi"));
@@ -343,8 +519,8 @@
     }
 
     async function cekStatus() {
-        const proxyUrl = document.getElementById('cfg-proxy').value;
-        const secret = document.getElementById('cfg-secret').value;
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
 
         try {
             const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=status&order_id=${encodeURIComponent(currentOrderId)}`);
@@ -352,9 +528,7 @@
 
             if (data.ok && (data.status === "settlement" || data.status === "capture")) {
                 clearInterval(pollTimer);
-                document.getElementById('status-box').innerText = "Pembayaran LUNAS! Memverifikasi klaim...";
-                document.getElementById('status-box').style.background = "#dcfce7";
-                document.getElementById('status-box').style.color = "#15803d";
+                setStatus("Pembayaran LUNAS! Memverifikasi klaim...", "#dcfce7", "#15803d");
                 klaimDanDispense();
             } else if (["expire", "cancel", "deny", "failure"].includes(data.status)) {
                 clearInterval(pollTimer);
@@ -364,48 +538,51 @@
     }
 
     async function klaimDanDispense() {
-        const proxyUrl = document.getElementById('cfg-proxy').value;
-        const secret = document.getElementById('cfg-secret').value;
+        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
+        const secret = document.getElementById('cfg-secret').value.trim();
 
         try {
             const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=claim&order_id=${encodeURIComponent(currentOrderId)}`);
             const data = await res.json();
 
             if (data.ok) {
-                // Kirim perintah ke ESP32
                 await kirimPerintahBluetooth("DISPENSE_" + data.qty);
-                document.getElementById('status-box').innerText = "Lunas! Risol sedang dikeluarkan. Selamat menikmati!";
+                setStatus("Lunas! Risol sedang dikeluarkan. Selamat menikmati!", "#dcfce7", "#15803d");
             } else {
-                document.getElementById('status-box').innerText = "Klaim gagal: " + data.error;
+                setStatus("Klaim gagal: " + data.error, "#fee2e2", "#b91c1c");
             }
         } catch (err) {
-            document.getElementById('status-box').innerText = "Gagal memverifikasi klaim ke server.";
+            setStatus("Gagal memverifikasi klaim ke server.", "#fee2e2", "#b91c1c");
         } finally {
-            setTimeout(resetTampilanAwal, 6000);
+            setTimeout(() => {
+                if (!isSoldOut) resetTampilanAwal();
+            }, 6000);
         }
     }
 
     function batalkanTransaksi(pesan) {
         clearInterval(pollTimer);
-        document.getElementById('status-box').innerText = pesan;
-        document.getElementById('status-box').style.background = "#f3f4f6";
-        document.getElementById('status-box').style.color = "#4b5563";
-        resetTampilanAwal();
+        setStatus(pesan, "#f3f4f6", "#4b5563");
+        if (!isSoldOut) resetTampilanAwal();
     }
 
     function resetTampilanAwal() {
         currentOrderId = "";
         kunciPilihanJumlah(false);
         document.getElementById('qr-section').style.display = 'none';
-        document.getElementById('btn-beli').style.display = 'block';
+        if (!isSoldOut) {
+            document.getElementById('btn-beli').style.display = 'block';
+        }
     }
 
     function kunciPilihanJumlah(isLocked) {
         const box = document.getElementById('selector-box');
         if (isLocked) {
-            box.classList.add('disabled');
+            box.style.opacity = '0.45';
+            box.style.pointerEvents = 'none';
         } else {
-            box.classList.remove('disabled');
+            box.style.opacity = '1';
+            box.style.pointerEvents = 'auto';
         }
     }
 
