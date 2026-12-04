@@ -91,12 +91,13 @@
             font-weight: 700;
             font-size: 13px;
             margin-bottom: 16px;
-            cursor: pointer;
             width: 100%;
             box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
-            transition: transform 0.15s ease, background 0.2s ease;
+            transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
         }
-        .btn-bt:active { transform: scale(0.98); }
+        .btn-bt.unlocked { cursor: pointer; }
+        .btn-bt.unlocked:active { transform: scale(0.98); }
+        .btn-bt.locked-ui { cursor: default; opacity: 0.95; }
         .btn-bt.connected {
             background: var(--emerald);
             box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
@@ -258,9 +259,11 @@
             margin-top: 20px;
             font-size: 11px;
             color: #9ca3af;
-            text-decoration: underline;
+            text-decoration: none;
             cursor: pointer;
             display: inline-block;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         #admin-panel {
@@ -285,12 +288,13 @@
 
         .admin-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
             margin-top: 4px;
         }
 
         .btn-mini {
-            flex: 1;
+            flex: 1 1 45%;
             padding: 8px 10px;
             border-radius: 8px;
             border: 1px solid #d1d5db;
@@ -298,6 +302,12 @@
             font-size: 11.5px;
             font-weight: 700;
             cursor: pointer;
+        }
+
+        .btn-mini.lock-btn {
+            background: #111827;
+            color: #ffffff;
+            border-color: #111827;
         }
 
         @keyframes fadeIn {
@@ -317,7 +327,7 @@
     <h1>🥐 Vending Risol</h1>
     <p class="subtitle">Pilih jumlah, bayar QRIS, risol keluar otomatis</p>
 
-    <button class="btn-bt" id="btn-connect-bt" onclick="hubungkanBluetooth()">
+    <button type="button" class="btn-bt locked-ui" id="btn-connect-bt" onclick="klikTombolBluetooth()">
         📡 Hubungkan ke ESP32 (Bluetooth)
     </button>
 
@@ -334,15 +344,15 @@
     <div class="order-selector-box" id="selector-box">
         <p class="selector-label">JUMLAH RISOL</p>
         <div class="qty-container">
-            <button class="btn-qty" id="btn-minus" onclick="ubahQty(-1)">-</button>
+            <button type="button" class="btn-qty" id="btn-minus" onclick="ubahQty(-1)">-</button>
             <span class="qty-display" id="label-qty">1</span>
-            <button class="btn-qty" id="btn-plus" onclick="ubahQty(1)">+</button>
+            <button type="button" class="btn-qty" id="btn-plus" onclick="ubahQty(1)">+</button>
         </div>
         <div class="price-tag" id="label-total">Total: Rp 5.000</div>
     </div>
 
     <!-- Tombol Beli -->
-    <button class="btn-primary" id="btn-beli" onclick="prosesBeli()">BAYAR DENGAN QRIS</button>
+    <button type="button" class="btn-primary" id="btn-beli" onclick="prosesBeli()">BAYAR DENGAN QRIS</button>
 
     <!-- Section Tampilan QRIS -->
     <div id="qr-section">
@@ -359,7 +369,7 @@
             1 Kode QRIS ini hanya berlaku untuk 1 kali pembayaran / 1 pembeli.
         </div>
 
-        <button class="btn-secondary" onclick="batalkanTransaksi('Pesanan dibatalkan. Silakan buat pesanan baru.')">
+        <button type="button" class="btn-secondary" onclick="batalkanTransaksi('Pesanan dibatalkan. Silakan buat pesanan baru.')">
             🔄 Batal / Buat Pesanan Baru
         </button>
     </div>
@@ -367,23 +377,29 @@
     <!-- Kotak Pesan Status -->
     <div id="status-box">Sambungkan Bluetooth / Pilih jumlah risol</div>
 
-    <!-- Panel Pengaturan Admin -->
-    <div class="admin-toggle" onclick="toggleAdmin()">⚙️ Pengaturan Admin</div>
+    <!-- Pemicu Rahasia Admin (ketuk 5x dalam 2.5 detik + PIN) -->
+    <div class="admin-toggle" id="admin-toggle" onclick="ketukAdminRahasia()">• • •</div>
     <div id="admin-panel">
         <label>URL Apps Script Proxy:</label>
-        <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/XXXXXXXX/exec">
+        <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/XXXXXXXX/exec" onchange="simpanKonfigurasiAdmin()">
 
         <label>Secret Key Apps Script:</label>
-        <input type="text" id="cfg-secret" value="GANTI_DENGAN_KATA_RAHASIA">
+        <input type="text" id="cfg-secret" value="GANTI_DENGAN_KATA_RAHASIA" onchange="simpanKonfigurasiAdmin()">
 
         <div class="admin-actions">
             <button type="button" class="btn-mini" onclick="aturStokHabis(false)">✅ Reset Stok Tersedia</button>
             <button type="button" class="btn-mini" onclick="aturStokHabis(true)">🛑 Tandai Habis</button>
+            <button type="button" class="btn-mini" onclick="simpanKonfigurasiAdmin()">💾 Simpan URL & Secret</button>
+            <button type="button" class="btn-mini lock-btn" onclick="kunciModeAdmin()">🔒 Kunci Layar</button>
         </div>
     </div>
 </div>
 
 <script>
+    // Ganti PIN ini sesuai kebutuhan (mencegah kepencet pembeli di kelas)
+    const ADMIN_PIN = "174715";
+    const STORAGE_KEY_CFG = "vending_risol_admin_cfg_v1";
+
     let bluetoothDevice = null;
     let gattCharacteristic = null;
     const HARGA_PER_PCS = 5000;
@@ -392,10 +408,84 @@
     let pollTimer = null;
     let isSoldOut = false;
 
-    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    const CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-    // Opsional jika ESP32 mengirim notifikasi balik lewat characteristic terpisah (TX)
+    let isAdminUnlocked = false;
+    let secretTapCount = 0;
+    let lastSecretTapAt = 0;
+
+    // Samakan UUID dengan firmware ESP32 yang aktif
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+    // Opsional jika ESP32 memakai characteristic TX terpisah
     const TX_CHARACTERISTIC_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    function muatKonfigurasiAdmin() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY_CFG);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed.proxy) document.getElementById('cfg-proxy').value = parsed.proxy;
+            if (parsed.secret) document.getElementById('cfg-secret').value = parsed.secret;
+        } catch (_) {}
+    }
+
+    function simpanKonfigurasiAdmin() {
+        try {
+            const proxy = document.getElementById('cfg-proxy').value.trim();
+            const secret = document.getElementById('cfg-secret').value.trim();
+            localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify({ proxy, secret }));
+        } catch (_) {}
+    }
+
+    function perbaruiTampilanKunciAdmin() {
+        const panel = document.getElementById('admin-panel');
+        const btnBt = document.getElementById('btn-connect-bt');
+
+        panel.style.display = isAdminUnlocked ? 'block' : 'none';
+        if (isAdminUnlocked) {
+            btnBt.classList.remove('locked-ui');
+            btnBt.classList.add('unlocked');
+        } else {
+            btnBt.classList.remove('unlocked');
+            btnBt.classList.add('locked-ui');
+        }
+    }
+
+    function ketukAdminRahasia() {
+        if (isAdminUnlocked) {
+            kunciModeAdmin();
+            return;
+        }
+
+        const now = Date.now();
+        if (now - lastSecretTapAt > 2500) {
+            secretTapCount = 0;
+        }
+        lastSecretTapAt = now;
+        secretTapCount++;
+
+        if (secretTapCount >= 5) {
+            secretTapCount = 0;
+            const pinInput = prompt("Masukkan PIN Admin:");
+            if (pinInput === ADMIN_PIN) {
+                isAdminUnlocked = true;
+                perbaruiTampilanKunciAdmin();
+            } else if (pinInput !== null) {
+                alert("PIN salah.");
+            }
+        }
+    }
+
+    function kunciModeAdmin() {
+        isAdminUnlocked = false;
+        simpanKonfigurasiAdmin();
+        perbaruiTampilanKunciAdmin();
+    }
+
+    function klikTombolBluetooth() {
+        // Saat mode terkunci (ditinggal di kelas), tombol BT tidak bisa dipencet pembeli
+        if (!isAdminUnlocked) return;
+        hubungkanBluetooth();
+    }
 
     function setStatus(teks, bg = "#f3f4f6", color = "#4b5563") {
         const box = document.getElementById('status-box');
@@ -436,28 +526,27 @@
             setStatus("Mencari perangkat Bluetooth...", "#f3f4f6", "#4b5563");
             bluetoothDevice = await navigator.bluetooth.requestDevice({
                 filters: [{ name: 'VendingRisol_ESP32' }],
-                optionalServices: [SERVICE_UUID]
+                optionalServices: [SERVICE_UUID, TX_CHARACTERISTIC_UUID]
             });
 
             const server = await bluetoothDevice.gatt.connect();
             const service = await server.getPrimaryService(SERVICE_UUID);
             gattCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
 
-            // Coba aktifkan notifikasi dari ESP32 jika TX characteristic tersedia
+            // Aktifkan notifikasi jika characteristic mendukung notify
             try {
-                const txChar = await service.getCharacteristic(TX_CHARACTERISTIC_UUID);
-                await txChar.startNotifications();
-                txChar.addEventListener('characteristicvaluechanged', (event) => {
-                    const pesan = new TextDecoder().decode(event.target.value).trim();
-                    if (pesan.toUpperCase().includes("HABIS")) {
-                        aturStokHabis(true);
-                    } else if (pesan) {
-                        setStatus("ESP32: " + pesan, "#ecfdf5", "#047857");
-                    }
-                });
-            } catch (_) {
-                // Abaikan jika ESP32 belum memakai TX characteristic terpisah
-            }
+                if (gattCharacteristic.properties && gattCharacteristic.properties.notify) {
+                    await gattCharacteristic.startNotifications();
+                    gattCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+                        const pesan = new TextDecoder().decode(event.target.value).trim();
+                        if (pesan.toUpperCase().includes("HABIS")) {
+                            aturStokHabis(true);
+                        } else if (pesan) {
+                            setStatus("ESP32: " + pesan, "#ecfdf5", "#047857");
+                        }
+                    });
+                }
+            } catch (_) {}
 
             setStatus("Terhubung ke ESP32 via Bluetooth!", "#dcfce7", "#15803d");
             const btnBt = document.getElementById('btn-connect-bt');
@@ -471,7 +560,7 @@
     async function kirimPerintahBluetooth(perintah) {
         if (!gattCharacteristic) return;
         const encoder = new TextEncoder();
-        await gattCharacteristic.writeValue(encoder.encode(perintah + "\n"));
+        await gattCharacteristic.writeValue(encoder.encode(perintah));
     }
 
     function ubahQty(delta) {
@@ -586,10 +675,8 @@
         }
     }
 
-    function toggleAdmin() {
-        const panel = document.getElementById('admin-panel');
-        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
-    }
+    muatKonfigurasiAdmin();
+    perbaruiTampilanKunciAdmin();
 </script>
 </body>
 </html>
