@@ -546,8 +546,10 @@
         <div class="price-tag" id="label-total">Total: Rp 5.000</div>
     </div>
 
-    <!-- Tombol Beli -->
-    <button type="button" class="btn-primary" id="btn-beli" onclick="prosesBeli()">BAYAR DENGAN QRIS</button>
+    <!-- Tombol Beli (Terkunci otomatis jika Bluetooth belum nyambung) -->
+    <button type="button" class="btn-primary" id="btn-beli" onclick="prosesBeli()" disabled>
+        🔒 HUBUNGKAN BLUETOOTH DULU
+    </button>
 
     <!-- Section Tampilan QRIS -->
     <div id="qr-section">
@@ -580,7 +582,7 @@
     </div>
 
     <!-- Kotak Pesan Status -->
-    <div id="status-box">Sambungkan Bluetooth / Pilih jumlah risol</div>
+    <div id="status-box">⚠️ Mesin belum terhubung. Hubungkan Bluetooth dulu sebelum membayar.</div>
 
     <!-- Info Kontak Pengelola -->
     <div class="support-footer">
@@ -653,6 +655,36 @@
     const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
     const TX_CHARACTERISTIC_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
+    // --- PENJAGA KONEKSI BLUETOOTH (GATEKEEPER) ---
+    function apakahBluetoothTerhubung() {
+        return Boolean(
+            bluetoothDevice &&
+            bluetoothDevice.gatt &&
+            bluetoothDevice.gatt.connected &&
+            gattCharacteristic
+        );
+    }
+
+    function sinkronkanKunciPembayaran() {
+        const btnBeli = document.getElementById('btn-beli');
+        const terhubung = apakahBluetoothTerhubung();
+
+        if (!isSoldOut && remainingStock > 0) {
+            if (terhubung) {
+                btnBeli.disabled = false;
+                btnBeli.innerText = "BAYAR DENGAN QRIS";
+            } else {
+                btnBeli.disabled = true;
+                btnBeli.innerText = "🔒 HUBUNGKAN BLUETOOTH DULU";
+
+                // Jika QRIS sedang terbuka dan belum dibayar lalu Bluetooth putus, batalkan otomatis
+                if (document.getElementById('qr-section').style.display === 'block' && !isClaiming) {
+                    batalkanTransaksi("⚠️ Pembayaran dibatalkan otomatis karena Bluetooth terputus.");
+                }
+            }
+        }
+    }
+
     function muatKonfigurasiAdmin() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY_CFG);
@@ -698,6 +730,7 @@
         } else {
             btnBt.innerText = "📡 Hubungkan ke ESP32 (Bluetooth)";
         }
+        sinkronkanKunciPembayaran();
     }
 
     async function sambungkanGattDariDevice(device, resetMotor = false) {
@@ -757,6 +790,7 @@
                 return;
             }
         }
+        setStatus("⚠️ Bluetooth terputus. Pembayaran dikunci hingga terhubung kembali.", "#fee2e2", "#b91c1c");
     }
 
     async function cobaPulihkanBluetoothOtomatis() {
@@ -770,7 +804,7 @@
                 setStatus("Menyambungkan ulang ke ESP32...", "#f3f4f6", "#4b5563");
                 const ok = await sambungkanGattDariDevice(bluetoothDevice, true);
                 if (ok) {
-                    setStatus("✓ Terhubung otomatis ke ESP32!", "#dcfce7", "#15803d");
+                    setStatus("✓ Terhubung otomatis ke ESP32! Silakan pilih jumlah risol.", "#dcfce7", "#15803d");
                 }
             }
         } catch (_) {}
@@ -846,7 +880,6 @@
             selectorBox.classList.remove('hidden');
             if (document.getElementById('qr-section').style.display !== 'block') {
                 btnBeli.style.display = 'block';
-                btnBeli.disabled = false;
             }
             stockPill.textContent = "SISA STOK: " + remainingStock;
             stockPill.classList.remove('empty');
@@ -855,6 +888,7 @@
             if (qty > batasMaks) qty = batasMaks;
             if (qty < 1) qty = 1;
             perbaruiLabelQtyHarga();
+            sinkronkanKunciPembayaran();
         }
     }
 
@@ -1007,7 +1041,7 @@
             pasangListenerPutusBT(bluetoothDevice);
             const ok = await sambungkanGattDariDevice(bluetoothDevice, true);
             if (ok) {
-                setStatus("Terhubung ke ESP32 (siap mulai dari Motor 1)!", "#dcfce7", "#15803d");
+                setStatus("✓ Terhubung ke ESP32! Silakan pilih jumlah risol.", "#dcfce7", "#15803d");
             } else {
                 setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
             }
@@ -1042,6 +1076,14 @@
     }
 
     async function prosesBeli() {
+        // BLOKIR KERAS: Tolak pembuatan QRIS jika Bluetooth belum tersambung
+        if (!apakahBluetoothTerhubung()) {
+            sinkronkanKunciPembayaran();
+            setStatus("❌ Transaksi ditolak! Hubungkan Bluetooth ke mesin terlebih dahulu.", "#fee2e2", "#b91c1c");
+            alert("Mesin belum terhubung via Bluetooth! Silakan hubungkan Bluetooth dulu sebelum membayar.");
+            return;
+        }
+
         if (isSoldOut || remainingStock <= 0) {
             perbaruiTampilanStok();
             return;
@@ -1065,6 +1107,12 @@
             const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=charge&qty=${qty}`);
             const data = await res.json();
 
+            // Cek ulang koneksi Bluetooth sesaat sebelum QRIS ditampilkan ke layar
+            if (!apakahBluetoothTerhubung()) {
+                batalkanTransaksi("❌ Pembayaran dibatalkan karena koneksi Bluetooth terputus saat membuat QRIS.");
+                return;
+            }
+
             if (data.ok) {
                 currentOrderId = data.order_id;
                 document.getElementById('qr-image').src = data.qr_url;
@@ -1085,6 +1133,13 @@
 
     async function cekStatus() {
         if (isClaiming || !currentOrderId) return;
+
+        // Jika Bluetooth tiba-tiba terputus saat layar QRIS menunggu scan pembeli, langsung batalkan
+        if (!apakahBluetoothTerhubung()) {
+            batalkanTransaksi("⚠️ Koneksi Bluetooth terputus. Sesi pembayaran ditutup otomatis demi keamanan.");
+            return;
+        }
+
         const proxyUrl = document.getElementById('cfg-proxy').value.trim();
         const secret = document.getElementById('cfg-secret').value.trim();
 
@@ -1163,6 +1218,7 @@
         document.getElementById('qr-section').style.display = 'none';
         if (!isSoldOut && remainingStock > 0) {
             document.getElementById('btn-beli').style.display = 'block';
+            sinkronkanKunciPembayaran();
         }
     }
 
@@ -1179,6 +1235,8 @@
 
     muatKonfigurasiAdmin();
     perbaruiTampilanKunciAdmin();
+    sinkronkanKunciPembayaran();
+    setInterval(sinkronkanKunciPembayaran, 1000);
     cobaPulihkanBluetoothOtomatis();
 </script>
 </body>
