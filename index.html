@@ -797,7 +797,7 @@
         if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
         try {
             const devices = await navigator.bluetooth.getDevices();
-            const esp = devices.find(d => d.name === 'VendingRisol_ESP32');
+            const esp = devices.find(d => d.name && d.name.startsWith('VendingRisol'));
             if (esp) {
                 bluetoothDevice = esp;
                 pasangListenerPutusBT(bluetoothDevice);
@@ -1034,7 +1034,10 @@
         try {
             setStatus("Mencari perangkat Bluetooth...", "#f3f4f6", "#4b5563");
             bluetoothDevice = await navigator.bluetooth.requestDevice({
-                filters: [{ name: 'VendingRisol_ESP32' }],
+                filters: [
+                    { services: [SERVICE_UUID] },
+                    { namePrefix: 'VendingRisol' }
+                ],
                 optionalServices: [SERVICE_UUID, TX_CHARACTERISTIC_UUID]
             });
 
@@ -1046,7 +1049,7 @@
                 setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
             }
         } catch (error) {
-            setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
+            setStatus("Gagal koneksi Bluetooth: " + error.message, "#fee2e2", "#b91c1c");
         }
     }
 
