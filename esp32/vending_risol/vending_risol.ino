@@ -27,9 +27,11 @@ const int SUDUT_PINTU_TERBUKA  = 110;
 const unsigned long JEDA_TUTUP_SETELAH_JATUH_MS = 2000;
 
 // Kalibrasi Pembacaan Baterai 2S3P (6.0V - 8.4V)
-// R1 = 2x resistor krem 1kΩ seri (2kΩ), R2 = 1x resistor biru (~660Ω) -> Rasio 1:4
-const float FAKTOR_PEMBAGI = 4.0f;
-const float KALIBRASI_ADC  = 1.05f; // Sesuaikan sedikit (misal 1.02 - 1.08) agar pas dengan multitester
+// R1 = 2x resistor krem 1kΩ seri (2kΩ), R2 = resistor pembagi di pin D34.
+// Rasio terukur dari lapangan: 7.83V baterai -> 3.124V di pin ADC = 1:2.51
+// (bukan 1:4 seperti asumsi awal). Faktor di bawah sudah dikalibrasi.
+const float FAKTOR_PEMBAGI = 2.51f;
+const float KALIBRASI_ADC  = 1.00f; // Ubah sedikit (mis. 0.98 - 1.02) bila perlu presisi ekstra
 
 Servo servoPintu;
 
