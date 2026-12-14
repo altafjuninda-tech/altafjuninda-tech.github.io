@@ -2,1245 +2,1048 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Risol Vending Machine</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vending Risol Otomatis</title>
     <style>
         :root {
-            --bg-top: #fff7ed;
-            --bg-bottom: #fef2f2;
-            --card: #ffffff;
-            --ink: #111827;
-            --muted: #6b7280;
-            --brand: #b91c1c;
-            --brand-bright: #dc2626;
-            --brand-soft: #fee2e2;
-            --emerald: #059669;
-            --emerald-soft: #ecfdf5;
-            --amber: #b45309;
-            --amber-soft: #fef3c7;
-            --border: #e5e7eb;
+            --primary: #ea580c;
+            --primary-dark: #c2410c;
+            --primary-light: #fff7ed;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --bg-body: #f8fafc;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
         }
 
-        * { box-sizing: border-box; font-family: 'Poppins', 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
         body {
-            background: linear-gradient(145deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-            color: var(--ink);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100dvh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
-            min-height: 100vh;
+            justify-content: center;
             padding: 16px;
         }
 
-        .card {
-            background: var(--card);
-            border-radius: 26px;
-            box-shadow: 0 22px 45px rgba(153, 27, 27, 0.09), 0 2px 6px rgba(0, 0, 0, 0.04);
+        .kiosk-card {
             width: 100%;
-            max-width: 420px;
-            padding: 26px 22px;
-            text-align: center;
-            border: 1px solid #fee2e2;
+            max-width: 440px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header & Status Bar */
+        .header {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
         }
 
         .top-row {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
         }
 
         .brand-badge {
-            background: var(--brand-soft);
-            color: var(--brand-bright);
+            background: var(--primary);
+            color: #fff;
             font-size: 11px;
-            font-weight: 700;
-            padding: 6px 12px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            padding: 4px 10px;
             border-radius: 999px;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
+        }
+
+        .pill-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .stock-pill {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
-            padding: 6px 12px;
+            padding: 4px 10px;
             border-radius: 999px;
-            background: var(--emerald-soft);
-            color: var(--emerald);
-            border: 1px solid #a7f3d0;
+            background: #f1f5f9;
+            color: var(--text-main);
+            border: 1px solid var(--border);
         }
 
-        .stock-pill.empty {
+        .stock-pill.low {
             background: #fef2f2;
-            color: #b91c1c;
+            color: var(--danger);
             border-color: #fecaca;
         }
 
-        h1 { font-size: 25px; color: #991b1b; font-weight: 800; margin-bottom: 4px; }
-        p.subtitle { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+        .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
 
-        .btn-bt {
-            background: #0284c7;
-            color: #ffffff;
-            border: none;
-            padding: 12px 16px;
-            border-radius: 14px;
-            font-weight: 700;
+        .title-row h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+
+        .title-row p {
             font-size: 13px;
-            margin-bottom: 16px;
-            width: 100%;
-            box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
-            transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+            color: var(--text-muted);
+            margin-top: 2px;
         }
-        .btn-bt.unlocked { cursor: pointer; }
-        .btn-bt.unlocked:active { transform: scale(0.98); }
-        .btn-bt.locked-ui { cursor: default; opacity: 0.95; }
-        .btn-bt.connected {
-            background: var(--emerald);
-            box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+
+        .admin-trigger {
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
         }
-        .btn-bt.disconnected {
-            background: #d97706;
-            box-shadow: 0 6px 14px rgba(217, 119, 6, 0.25);
+
+        /* Bluetooth Connection Bar */
+        .ble-bar {
+            padding: 10px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .ble-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #94a3b8;
+        }
+
+        .dot.connected {
+            background: var(--success);
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.15);
+        }
+
+        .btn-ble {
+            background: #0f172a;
+            color: #fff;
+            border: none;
+            padding: 7px 13px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
             cursor: pointer;
         }
 
-        .sold-out-card {
-            display: none;
-            background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
-            border: 1.5px solid #fca5a5;
-            border-radius: 20px;
-            padding: 20px 16px;
-            margin-bottom: 18px;
-            animation: fadeIn 0.3s ease-out;
+        .btn-ble.connected {
+            background: #e2e8f0;
+            color: var(--text-main);
         }
-        .sold-out-card.active { display: block; }
-        .sold-out-emoji { font-size: 36px; margin-bottom: 6px; }
-        .sold-out-title { font-size: 18px; font-weight: 800; color: #991b1b; margin-bottom: 6px; }
-        .sold-out-text { font-size: 12.5px; color: #7f1d1d; line-height: 1.5; }
 
-        .refund-card {
-            display: none;
-            background: #fffbeb;
-            border: 2px solid #f59e0b;
-            border-radius: 20px;
-            padding: 18px 16px;
-            margin-bottom: 16px;
-            text-align: left;
-            animation: fadeIn 0.3s ease-out;
+        /* Main Body */
+        .body-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
-        .refund-card.active { display: block; }
-        .refund-title {
+
+        .product-showcase {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            background: var(--primary-light);
+            border: 1px solid #fed7aa;
+            border-radius: 18px;
+        }
+
+        .product-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 4px 10px rgba(234, 88, 12, 0.12);
+            flex-shrink: 0;
+        }
+
+        .product-info h2 {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .product-info .price {
             font-size: 15px;
             font-weight: 800;
-            color: #92400e;
-            margin-bottom: 8px;
-            text-align: center;
+            color: var(--primary);
+            margin-top: 2px;
         }
-        .refund-detail {
-            background: #ffffff;
-            border: 1px solid #fde68a;
-            border-radius: 12px;
-            padding: 10px 12px;
+
+        .product-info .desc {
             font-size: 12px;
-            color: #374151;
-            line-height: 1.55;
-            margin-bottom: 10px;
-        }
-        .refund-note {
-            font-size: 11.5px;
-            color: #78350f;
-            line-height: 1.45;
-            margin-bottom: 10px;
-        }
-        .btn-wa {
-            display: block;
-            width: 100%;
-            text-align: center;
-            text-decoration: none;
-            background: #16a34a;
-            color: #ffffff;
-            font-weight: 800;
-            font-size: 13px;
-            padding: 11px 14px;
-            border-radius: 12px;
-            margin-bottom: 8px;
-        }
-        .btn-close-refund {
-            width: 100%;
-            background: #ffffff;
-            color: #6b7280;
-            border: 1px solid #d1d5db;
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 8px;
-            border-radius: 10px;
-            cursor: pointer;
+            color: var(--text-muted);
+            margin-top: 2px;
         }
 
-        .order-selector-box {
-            background: #fffbeb;
-            border: 1.5px solid #fde68a;
-            border-radius: 20px;
-            padding: 16px;
-            margin-bottom: 16px;
-            transition: all 0.25s ease;
-        }
-        .order-selector-box.hidden { display: none; }
-
-        .selector-label {
-            font-size: 11.5px;
-            color: #92400e;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .qty-container {
+        /* Quantity Selector */
+        .qty-box {
             display: flex;
-            justify-content: center;
             align-items: center;
-            gap: 20px;
-            margin: 12px 0;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: 18px;
+        }
+
+        .qty-label span {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .qty-label small {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 14px;
         }
 
         .btn-qty {
-            background: #ffffff;
-            border: 2px solid #f59e0b;
-            color: #92400e;
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-qty:active {
+            transform: scale(0.95);
+        }
+
+        .btn-qty:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .qty-value {
             font-size: 22px;
             font-weight: 800;
-            cursor: pointer;
-            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.15);
-            transition: transform 0.12s ease, background 0.15s ease;
+            min-width: 28px;
+            text-align: center;
         }
-        .btn-qty:active { transform: scale(0.94); background: #fef3c7; }
 
-        .qty-display { font-size: 32px; font-weight: 800; color: var(--ink); min-width: 38px; }
-        .price-tag { font-size: 20px; font-weight: 800; color: var(--emerald); margin-top: 6px; }
+        /* Summary Box */
+        .summary-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: #f1f5f9;
+        }
 
-        .btn-primary {
-            background: linear-gradient(135deg, var(--brand-bright) 0%, var(--brand) 100%);
-            color: #ffffff;
-            border: none;
+        .summary-box span {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .summary-box strong {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        /* Primary Action Button */
+        .btn-pay {
             width: 100%;
             padding: 16px;
-            border-radius: 15px;
-            font-size: 15px;
+            border: none;
+            border-radius: 16px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 17px;
             font-weight: 800;
-            letter-spacing: 0.3px;
             cursor: pointer;
-            box-shadow: 0 10px 20px rgba(220, 38, 38, 0.25);
-            transition: transform 0.15s ease, opacity 0.2s ease;
+            box-shadow: 0 8px 20px rgba(234, 88, 12, 0.25);
+            transition: background 0.15s, transform 0.1s;
         }
-        .btn-primary:active { transform: scale(0.98); }
-        .btn-primary:disabled {
-            background: #d1d5db;
-            color: #6b7280;
+
+        .btn-pay:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-pay:active {
+            transform: scale(0.98);
+        }
+
+        .btn-pay:disabled {
+            background: #cbd5e1;
             box-shadow: none;
             cursor: not-allowed;
         }
 
-        #qr-section {
-            display: none;
-            margin-top: 18px;
-            background: #ffffff;
-            border: 2px solid #fde68a;
-            border-radius: 20px;
-            padding: 18px 16px;
-            box-shadow: 0 10px 24px rgba(217, 119, 6, 0.1);
-            animation: fadeIn 0.35s ease-out;
-        }
-
-        .total-pay-box {
-            background: var(--emerald-soft);
-            border: 1px solid #a7f3d0;
-            border-radius: 14px;
-            padding: 12px;
-            margin-bottom: 14px;
-        }
-        .total-pay-label { font-size: 11px; color: #047857; font-weight: 700; text-transform: uppercase; }
-        .total-pay-amount { font-size: 25px; font-weight: 800; color: #065f46; }
-
-        #qr-image {
-            width: 210px;
-            height: 210px;
-            margin: 10px auto;
-            display: block;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            padding: 6px;
-            background: #ffffff;
-        }
-
-        .qris-channels-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 10px 12px;
-            margin-top: 10px;
-            text-align: left;
-            font-size: 11.5px;
-            color: #334155;
-            line-height: 1.5;
-        }
-        .qris-channels-title {
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 4px;
-            font-size: 11.5px;
-        }
-        .qris-channels-tip {
-            margin-top: 5px;
-            font-size: 10.5px;
-            color: #64748b;
-        }
-
-        .qris-warning-badge {
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            color: #92400e;
-            font-size: 12px;
-            font-weight: 600;
-            padding: 10px;
-            border-radius: 12px;
-            margin-top: 10px;
-            line-height: 1.4;
-        }
-
-        .btn-secondary {
-            background: #f3f4f6;
-            color: #374151;
-            border: 1px solid #d1d5db;
-            width: 100%;
-            padding: 12px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 14px;
-            cursor: pointer;
-        }
-        .btn-secondary:hover { background: #e5e7eb; }
-
-        #status-box {
-            margin-top: 16px;
+        /* Status Banner */
+        .status-banner {
             padding: 12px 14px;
             border-radius: 14px;
-            font-size: 12.5px;
-            font-weight: 700;
-            background: #f3f4f6;
-            color: #4b5563;
-            line-height: 1.4;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
         }
 
-        .support-footer {
-            margin-top: 14px;
-            padding-top: 12px;
-            border-top: 1px dashed #e5e7eb;
-            font-size: 11.5px;
-            color: #6b7280;
-            line-height: 1.5;
-        }
-        .support-footer a {
-            color: #059669;
-            font-weight: 700;
-            text-decoration: none;
+        .status-banner.working {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
         }
 
-        .admin-toggle {
-            margin-top: 8px;
-            padding: 14px 36px;
-            font-size: 14px;
-            letter-spacing: 3px;
-            color: #9ca3af;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            display: inline-block;
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
+        .status-banner.success {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: var(--success);
         }
 
-        #admin-panel {
+        .status-banner.error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: var(--danger);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
             display: none;
-            margin-top: 8px;
-            background: #f9fafb;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #fff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-height: 90dvh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h3 {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .btn-close {
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .qris-box {
+            text-align: center;
             padding: 14px;
-            border-radius: 14px;
-            text-align: left;
-            font-size: 11.5px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 18px;
+            margin-bottom: 14px;
+        }
+
+        .qris-box img {
+            width: 210px;
+            height: 210px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #fff;
+            padding: 6px;
             border: 1px solid var(--border);
         }
 
-        #admin-panel label {
-            font-weight: 700;
-            color: #374151;
-            display: block;
-            margin-top: 6px;
+        .qris-amount {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-top: 10px;
         }
 
-        #admin-panel input {
-            width: 100%;
-            padding: 8px 10px;
-            margin: 4px 0 10px 0;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
+        .qris-note {
             font-size: 12px;
-        }
-
-        .stock-set-row {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            margin: 4px 0 12px 0;
-        }
-        .stock-set-row input {
-            margin: 0 !important;
-            flex: 1;
-            font-weight: 700;
-        }
-        .btn-set-stock {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: none;
-            background: var(--emerald);
-            color: #ffffff;
-            font-size: 11.5px;
-            font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .rewind-box {
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            border-radius: 10px;
-            padding: 10px;
-            margin: 8px 0 12px 0;
-        }
-        .rewind-box-title {
-            font-weight: 800;
-            color: #92400e;
-            margin-bottom: 6px;
-            font-size: 11.5px;
-        }
-        .btn-rewind-all {
-            width: 100%;
-            padding: 9px 10px;
-            border-radius: 8px;
-            border: none;
-            background: #d97706;
-            color: #ffffff;
-            font-size: 11.5px;
-            font-weight: 800;
-            cursor: pointer;
-            margin-bottom: 6px;
-        }
-        .rewind-single-row {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-        }
-        .btn-rewind-one {
-            padding: 7px 4px;
-            border-radius: 7px;
-            border: 1px solid #f59e0b;
-            background: #ffffff;
-            color: #92400e;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .admin-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+            color: var(--text-muted);
             margin-top: 4px;
         }
 
-        .btn-mini {
-            flex: 1 1 45%;
-            padding: 8px 10px;
-            border-radius: 8px;
-            border: 1px solid #d1d5db;
-            background: #ffffff;
-            font-size: 11.5px;
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-confirm {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: var(--success);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #fff;
+            color: var(--text-muted);
+            font-size: 14px;
             font-weight: 700;
             cursor: pointer;
         }
 
-        .btn-mini.reset-esp-btn {
-            flex: 1 1 100%;
-            background: #eff6ff;
-            color: #1d4ed8;
-            border-color: #93c5fd;
+        /* Admin Form */
+        .form-group {
+            margin-bottom: 14px;
         }
 
-        .btn-mini.lock-btn {
-            flex: 1 1 100%;
-            background: #111827;
-            color: #ffffff;
-            border-color: #111827;
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-admin {
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+
+        .btn-admin.primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .btn-admin.warn {
+            background: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 16px 0;
         }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <div class="top-row">
-        <span class="brand-badge">OTOMATIS & SEGAR</span>
-        <span id="stock-pill" class="stock-pill">SISA STOK: 10</span>
-    </div>
-
-    <h1>🥐 Vending Risol</h1>
-    <p class="subtitle">Pilih jumlah, bayar QRIS, risol keluar otomatis</p>
-
-    <button type="button" class="btn-bt locked-ui" id="btn-connect-bt" onclick="klikTombolBluetooth()">
-        📡 Hubungkan ke ESP32 (Bluetooth)
-    </button>
-
-    <!-- Bukti Transaksi Jika Risol Tidak Keluar Penuh / Bluetooth Putus -->
-    <div id="refund-card" class="refund-card">
-        <div class="refund-title">⚠️ Bukti Kendala / Pengembalian Dana</div>
-        <div class="refund-detail" id="refund-detail-text"></div>
-        <div class="refund-note">
-            Mohon maaf, terjadi kendala saat mengeluarkan risol setelah pembayaran berhasil.
-            <strong>Screenshot layar ini</strong> lalu hubungi pengelola untuk pengembalian dana / risol pengganti:
-        </div>
-        <a id="btn-wa-refund" class="btn-wa" href="https://wa.me/6285293306853" target="_blank" rel="noopener">
-            💬 Hubungi Pengelola (0852-9330-6853)
-        </a>
-        <button type="button" class="btn-close-refund" onclick="tutupKartuRefund()">Tutup Bukti Ini</button>
-    </div>
-
-    <!-- Tampilan Saat Risol Habis -->
-    <div id="sold-out-card" class="sold-out-card">
-        <div class="sold-out-emoji">🫙</div>
-        <div class="sold-out-title">Mohon Maaf, Risol Habis</div>
-        <div class="sold-out-text">
-            Stok risol hari ini sudah terjual habis. Silakan cek kembali setelah pengisian ulang.<br>
-            Info / bantuan: <strong>0852-9330-6853</strong>
-        </div>
-    </div>
-
-    <!-- Pilihan Jumlah Risol -->
-    <div class="order-selector-box" id="selector-box">
-        <p class="selector-label">JUMLAH RISOL</p>
-        <div class="qty-container">
-            <button type="button" class="btn-qty" id="btn-minus" onclick="ubahQty(-1)">-</button>
-            <span class="qty-display" id="label-qty">1</span>
-            <button type="button" class="btn-qty" id="btn-plus" onclick="ubahQty(1)">+</button>
-        </div>
-        <div class="price-tag" id="label-total">Total: Rp 5.000</div>
-    </div>
-
-    <!-- Tombol Beli (Terkunci otomatis jika Bluetooth belum nyambung) -->
-    <button type="button" class="btn-primary" id="btn-beli" onclick="prosesBeli()" disabled>
-        🔒 HUBUNGKAN BLUETOOTH DULU
-    </button>
-
-    <!-- Section Tampilan QRIS -->
-    <div id="qr-section">
-        <div class="total-pay-box">
-            <div class="total-pay-label">Total Tagihan Pembayaran</div>
-            <div class="total-pay-amount" id="qris-total-amount">Rp 5.000</div>
-        </div>
-
-        <p style="font-size: 12px; color: #4b5563; font-weight: 600;">Scan QRIS di bawah ini:</p>
-        <img id="qr-image" src="" alt="Kode QRIS Pembayaran">
-
-        <!-- Keterangan Bank & E-Wallet yang Didukung QRIS Midtrans -->
-        <div class="qris-channels-box">
-            <div class="qris-channels-title">💳 Menerima Pembayaran QRIS dari:</div>
-            <div><strong>• E-Wallet:</strong> GoPay, ShopeePay, OVO, DANA, LinkAja, AstraPay, iSaku, Sakuku.</div>
-            <div><strong>• Mobile Banking:</strong> BCA mobile / myBCA, Livin' by Mandiri, BRImo, BNI Mobile, BSI, OCTO Mobile (CIMB), Jenius, Blu, SeaBank, Bank Jago, Bank Mega, Danamon, Permata, dll.</div>
-            <div class="qris-channels-tip">
-                ℹ️ <em>Tips: Jika m-banking tertentu kendala membaca QR, gunakan aplikasi e-wallet (GoPay / ShopeePay / DANA / OVO) untuk scan cepat.</em>
+    <div class="kiosk-card">
+        <div class="header">
+            <div class="top-row">
+                <span class="brand-badge">OTOMATIS & SEGAR</span>
+                <div class="pill-group">
+                    <span id="batt-pill" class="stock-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">🔋 -- V</span>
+                    <span id="stock-pill" class="stock-pill">SISA STOK: 10</span>
+                </div>
+            </div>
+            <div class="title-row">
+                <div>
+                    <h1 id="shop-title">Vending Risol Mayo</h1>
+                    <p id="shop-subtitle">Pilih jumlah, bayar QRIS, langsung keluar!</p>
+                </div>
+                <button class="admin-trigger" id="btn-open-admin" title="Pengaturan Penjual">⚙️</button>
             </div>
         </div>
 
-        <div class="qris-warning-badge">
-            ⚠️ <strong>PERHATIAN:</strong><br>
-            1 Kode QRIS ini hanya berlaku untuk 1 kali pembayaran / 1 pembeli.
+        <div class="ble-bar">
+            <div class="ble-status">
+                <span class="dot" id="ble-dot"></span>
+                <span id="ble-text">Mesin belum terhubung</span>
+            </div>
+            <button class="btn-ble" id="btn-connect-ble">Hubungkan Mesin</button>
         </div>
 
-        <button type="button" class="btn-secondary" onclick="batalkanTransaksi('Pesanan dibatalkan. Silakan buat pesanan baru.')">
-            🔄 Batal / Buat Pesanan Baru
-        </button>
-    </div>
+        <div class="body-content">
+            <div class="product-showcase">
+                <div class="product-icon">🥟</div>
+                <div class="product-info">
+                    <h2 id="product-name">Risol Mayo Spesial</h2>
+                    <div class="price" id="product-price-label">Rp 3.000 / pcs</div>
+                    <div class="desc">Hangat, renyah, siap santap</div>
+                </div>
+            </div>
 
-    <!-- Kotak Pesan Status -->
-    <div id="status-box">⚠️ Mesin belum terhubung. Hubungkan Bluetooth dulu sebelum membayar.</div>
+            <div class="qty-box">
+                <div class="qty-label">
+                    <span>Jumlah Pesanan</span>
+                    <small id="max-order-hint">Maksimal sesuai stok tersedia</small>
+                </div>
+                <div class="qty-controls">
+                    <button class="btn-qty" id="btn-minus">−</button>
+                    <span class="qty-value" id="qty-display">1</span>
+                    <button class="btn-qty" id="btn-plus">+</button>
+                </div>
+            </div>
 
-    <!-- Info Kontak Pengelola -->
-    <div class="support-footer">
-        Kendala transaksi atau risol nyangkut? Hubungi WA:<br>
-        <a href="https://wa.me/6285293306853" target="_blank" rel="noopener">📞 0852-9330-6853</a>
-    </div>
+            <div class="summary-box">
+                <span>Total Pembayaran</span>
+                <strong id="total-display">Rp 3.000</strong>
+            </div>
 
-    <!-- Pemicu Rahasia Admin (ketuk cepat 5x + PIN) -->
-    <button type="button" class="admin-toggle" id="admin-toggle" onclick="ketukAdminRahasia()">• • •</button>
-    <div id="admin-panel">
-        <label>Jumlah Stok Risol Hari Ini (pcs):</label>
-        <div class="stock-set-row">
-            <input type="number" id="cfg-daily-stock" min="0" max="200" value="10">
-            <button type="button" class="btn-set-stock" onclick="terapkanStokHarian()">✅ Simpan Stok</button>
-        </div>
+            <button class="btn-pay" id="btn-order">Bayar dengan QRIS</button>
 
-        <!-- Kontrol Kembalikan Conveyor (Putar Berlawanan Arah) -->
-        <div class="rewind-box">
-            <div class="rewind-box-title">⏪ Kembalikan Conveyor ke Semula (Putar Balik):</div>
-            <button type="button" class="btn-rewind-all" onclick="kembalikanConveyor('ALL')">
-                ⏪ Kembalikan Semua Conveyor (Motor 1–4)
-            </button>
-            <div class="rewind-single-row">
-                <button type="button" class="btn-rewind-one" onclick="kembalikanConveyor(1)">⏪ M1</button>
-                <button type="button" class="btn-rewind-one" onclick="kembalikanConveyor(2)">⏪ M2</button>
-                <button type="button" class="btn-rewind-one" onclick="kembalikanConveyor(3)">⏪ M3</button>
-                <button type="button" class="btn-rewind-one" onclick="kembalikanConveyor(4)">⏪ M4</button>
+            <div class="status-banner" id="status-banner">
+                Siap melayani pesanan Anda.
             </div>
         </div>
+    </div>
 
-        <label>URL Apps Script Proxy:</label>
-        <input type="text" id="cfg-proxy" value="https://script.google.com/macros/s/AKfycbxVhw2KzKkCwOlEOsf7-qq1wq5BgKqOxUSsEeDrlZ78OaTzYex0496eZsgpvXpHtydu/exec" onchange="simpanKonfigurasiAdmin()">
-
-        <label>Secret Key Apps Script:</label>
-        <input type="text" id="cfg-secret" value="Altafjunindavendingmachine174715" onchange="simpanKonfigurasiAdmin()">
-
-        <div class="admin-actions">
-            <button type="button" class="btn-mini reset-esp-btn" onclick="resetMotorESP32Manual()">🔄 Reset Antrean ESP32 (Mulai Motor 1)</button>
-            <button type="button" class="btn-mini" onclick="kosongkanStokSekarang()">🛑 Tandai Habis (0)</button>
-            <button type="button" class="btn-mini" onclick="simpanKonfigurasiAdmin()">💾 Simpan URL & Secret</button>
-            <button type="button" class="btn-mini lock-btn" onclick="kunciModeAdmin()">🔒 Kunci Layar</button>
+    <!-- Modal Pembayaran QRIS -->
+    <div class="modal-overlay" id="modal-qris">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Scan QRIS untuk Membayar</h3>
+                <button class="btn-close" id="btn-close-qris">×</button>
+            </div>
+            <div class="qris-box">
+                <img id="qris-image" src="" alt="QRIS Pembayaran">
+                <div class="qris-amount" id="qris-total">Rp 3.000</div>
+                <div class="qris-note" id="qris-detail">1x Risol Mayo Spesial</div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-confirm" id="btn-confirm-paid">Saya Sudah Bayar (Keluarkan Risol)</button>
+                <button class="btn-cancel" id="btn-cancel-qris">Batal</button>
+            </div>
         </div>
     </div>
-</div>
 
-<script>
-    const ADMIN_PIN = "1234";
+    <!-- Modal Pengaturan Admin / Penjual -->
+    <div class="modal-overlay" id="modal-admin">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Panel Penjual & Teknisi</h3>
+                <button class="btn-close" id="btn-close-admin">×</button>
+            </div>
 
-    const STORAGE_KEY_CFG = "vending_risol_admin_cfg_v1";
-    const STORAGE_KEY_STOCK = "vending_risol_remaining_stock_v1";
-    const WA_PENGELOLA = "6285293306853";
+            <div class="form-group">
+                <label>Nama Produk</label>
+                <input type="text" id="input-name" placeholder="Contoh: Risol Mayo Spesial">
+            </div>
 
-    let bluetoothDevice = null;
-    let gattCharacteristic = null;
-    let isReconnecting = false;
-    const HARGA_PER_PCS = 5000;
-    let qty = 1;
-    let remainingStock = 10;
-    let currentOrderId = "";
-    let lastPaidOrder = null;
-    let pollTimer = null;
-    let isSoldOut = false;
-    let isClaiming = false;
+            <div class="form-group">
+                <label>Harga Satuan (Rp)</label>
+                <input type="number" id="input-price" min="500" step="500" placeholder="3000">
+            </div>
 
-    let isAdminUnlocked = false;
-    let secretTapCount = 0;
-    let lastSecretTapAt = 0;
+            <div class="form-group">
+                <label>Jumlah Stok Tersedia</label>
+                <input type="number" id="input-stock" min="0" max="50" placeholder="10">
+            </div>
 
-    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-    const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-    const TX_CHARACTERISTIC_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+            <div class="form-group">
+                <label>Upload Gambar QRIS Toko (Opsional)</label>
+                <input type="file" id="input-qris-file" accept="image/*">
+            </div>
 
-    // --- PENJAGA KONEKSI BLUETOOTH (GATEKEEPER) ---
-    function apakahBluetoothTerhubung() {
-        return Boolean(
-            bluetoothDevice &&
-            bluetoothDevice.gatt &&
-            bluetoothDevice.gatt.connected &&
-            gattCharacteristic
-        );
-    }
+            <button class="btn-admin primary" style="width:100%; padding:12px;" id="btn-save-admin">Simpan Perubahan</button>
 
-    function sinkronkanKunciPembayaran() {
-        const btnBeli = document.getElementById('btn-beli');
-        const terhubung = apakahBluetoothTerhubung();
+            <div class="divider"></div>
 
-        if (!isSoldOut && remainingStock > 0) {
+            <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">Kontrol Mesin & Conveyor (ESP32)</label>
+            <div class="admin-grid">
+                <button class="btn-admin" id="btn-reset-jalur">Reset Status Jalur</button>
+                <button class="btn-admin warn" id="btn-rewind-all">Rewind Semua Jalur</button>
+                <button class="btn-admin" id="btn-rewind-1">Rewind Jalur 1</button>
+                <button class="btn-admin" id="btn-rewind-2">Rewind Jalur 2</button>
+                <button class="btn-admin" id="btn-rewind-3">Rewind Jalur 3</button>
+                <button class="btn-admin" id="btn-rewind-4">Rewind Jalur 4</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px;">Kontrol Charger HP Display (Relay TX0)</label>
+            <div class="admin-grid">
+                <button class="btn-admin" id="btn-charger-on">Paksa Charger ON</button>
+                <button class="btn-admin" id="btn-charger-off">Paksa Charger OFF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI BLE (SAMAKAN DENGAN KODE ESP32) ---
+        const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+        let bleDevice = null;
+        let bleCharacteristic = null;
+        let sedangMemproses = false;
+
+        // --- STATE TOKO ---
+        let configToko = {
+            nama: "Risol Mayo Spesial",
+            harga: 3000,
+            stok: 10,
+            qrisDataUrl: ""
+        };
+        let jumlahBeli = 1;
+
+        // Placeholder SVG QRIS jika admin belum mengunggah foto QRIS asli
+        const DEFAULT_QRIS_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+                <rect width="220" height="220" fill="#ffffff"/>
+                <rect x="16" y="16" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="8"/>
+                <rect x="30" y="30" width="26" height="26" fill="#0f172a"/>
+                <rect x="150" y="16" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="8"/>
+                <rect x="164" y="30" width="26" height="26" fill="#0f172a"/>
+                <rect x="16" y="150" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="8"/>
+                <rect x="30" y="164" width="26" height="26" fill="#0f172a"/>
+                <rect x="88" y="24" width="14" height="14" fill="#0f172a"/>
+                <rect x="112" y="24" width="14" height="28" fill="#0f172a"/>
+                <rect x="88" y="54" width="28" height="14" fill="#0f172a"/>
+                <rect x="24" y="88" width="28" height="14" fill="#0f172a"/>
+                <rect x="68" y="88" width="42" height="42" rx="6" fill="#ea580c"/>
+                <text x="89" y="114" font-family="Arial" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">QRIS</text>
+                <rect x="126" y="88" width="14" height="28" fill="#0f172a"/>
+                <rect x="154" y="88" width="42" height="14" fill="#0f172a"/>
+                <rect x="126" y="130" width="28" height="14" fill="#0f172a"/>
+                <rect x="168" y="122" width="28" height="28" fill="#0f172a"/>
+                <rect x="88" y="150" width="14" height="46" fill="#0f172a"/>
+                <rect x="116" y="164" width="42" height="14" fill="#0f172a"/>
+                <rect x="172" y="164" width="24" height="32" fill="#0f172a"/>
+            </svg>
+        `);
+
+        function formatRupiah(angka) {
+            return "Rp " + Number(angka).toLocaleString("id-ID");
+        }
+
+        function setStatusBanner(teks, tipe = "") {
+            const el = document.getElementById("status-banner");
+            el.textContent = teks;
+            el.className = "status-banner" + (tipe ? " " + tipe : "");
+        }
+
+        function apakahBluetoothTerhubung() {
+            return Boolean(bleDevice && bleDevice.gatt && bleDevice.gatt.connected && bleCharacteristic);
+        }
+
+        function perbaruiStatusBLE(terhubung) {
+            const dot = document.getElementById("ble-dot");
+            const text = document.getElementById("ble-text");
+            const btn = document.getElementById("btn-connect-ble");
+
             if (terhubung) {
-                btnBeli.disabled = false;
-                btnBeli.innerText = "BAYAR DENGAN QRIS";
+                dot.classList.add("connected");
+                text.textContent = "Terhubung ke VendingRisol_ESP32";
+                btn.textContent = "Putuskan";
+                btn.classList.add("connected");
             } else {
-                btnBeli.disabled = true;
-                btnBeli.innerText = "🔒 HUBUNGKAN BLUETOOTH DULU";
-
-                // Jika QRIS sedang terbuka dan belum dibayar lalu Bluetooth putus, batalkan otomatis
-                if (document.getElementById('qr-section').style.display === 'block' && !isClaiming) {
-                    batalkanTransaksi("⚠️ Pembayaran dibatalkan otomatis karena Bluetooth terputus.");
-                }
+                dot.classList.remove("connected");
+                text.textContent = "Mesin belum terhubung";
+                btn.textContent = "Hubungkan Mesin";
+                btn.classList.remove("connected");
+                const battPill = document.getElementById("batt-pill");
+                if (battPill) battPill.textContent = "🔋 -- V";
             }
         }
-    }
 
-    function muatKonfigurasiAdmin() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY_CFG);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed.proxy) document.getElementById('cfg-proxy').value = parsed.proxy;
-                if (parsed.secret) document.getElementById('cfg-secret').value = parsed.secret;
+        function perbaruiTampilan() {
+            document.getElementById("product-name").textContent = configToko.nama;
+            document.getElementById("product-price-label").textContent = `${formatRupiah(configToko.harga)} / pcs`;
+
+            const stockPill = document.getElementById("stock-pill");
+            stockPill.textContent = `SISA STOK: ${configToko.stok}`;
+            stockPill.classList.toggle("low", configToko.stok <= 2);
+
+            if (configToko.stok <= 0) {
+                jumlahBeli = 0;
+            } else if (jumlahBeli < 1) {
+                jumlahBeli = 1;
+            } else if (jumlahBeli > configToko.stok) {
+                jumlahBeli = configToko.stok;
             }
-            const savedStock = localStorage.getItem(STORAGE_KEY_STOCK);
-            if (savedStock !== null && !isNaN(parseInt(savedStock, 10))) {
-                remainingStock = Math.max(0, parseInt(savedStock, 10));
+
+            document.getElementById("qty-display").textContent = jumlahBeli;
+            document.getElementById("total-display").textContent = formatRupiah(jumlahBeli * configToko.harga);
+
+            document.getElementById("btn-minus").disabled = sedangMemproses || jumlahBeli <= 1;
+            document.getElementById("btn-plus").disabled = sedangMemproses || jumlahBeli >= configToko.stok;
+            document.getElementById("btn-order").disabled = sedangMemproses || configToko.stok <= 0;
+
+            if (configToko.stok <= 0) {
+                document.getElementById("btn-order").textContent = "Stok Habis";
+            } else if (sedangMemproses) {
+                document.getElementById("btn-order").textContent = "Sedang Mengeluarkan Risol...";
+            } else {
+                document.getElementById("btn-order").textContent = "Bayar dengan QRIS";
             }
-        } catch (_) {}
-        document.getElementById('cfg-daily-stock').value = remainingStock;
-        perbaruiTampilanStok();
-    }
-
-    function simpanKonfigurasiAdmin() {
-        try {
-            const proxy = document.getElementById('cfg-proxy').value.trim();
-            const secret = document.getElementById('cfg-secret').value.trim();
-            localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify({ proxy, secret }));
-        } catch (_) {}
-    }
-
-    function simpanSisaStok() {
-        try {
-            localStorage.setItem(STORAGE_KEY_STOCK, String(remainingStock));
-        } catch (_) {}
-        document.getElementById('cfg-daily-stock').value = remainingStock;
-    }
-
-    function perbaruiStatusTombolBT(status) {
-        const btnBt = document.getElementById('btn-connect-bt');
-        btnBt.classList.remove('connected', 'disconnected');
-
-        if (status === 'connected') {
-            btnBt.classList.add('connected');
-            btnBt.innerText = "✓ Bluetooth Terhubung";
-        } else if (status === 'disconnected') {
-            btnBt.classList.add('disconnected');
-            btnBt.innerText = "⚠️ Bluetooth Terputus (Sambung Ulang)";
-        } else {
-            btnBt.innerText = "📡 Hubungkan ke ESP32 (Bluetooth)";
         }
-        sinkronkanKunciPembayaran();
-    }
 
-    async function sambungkanGattDariDevice(device, resetMotor = false) {
-        if (!device) return false;
-        if (isReconnecting) return false;
-        isReconnecting = true;
+        function simpanKonfigurasiAdmin() {
+            localStorage.setItem("vending_risol_cfg", JSON.stringify(configToko));
+        }
 
-        try {
-            const server = await device.gatt.connect();
-            const service = await server.getPrimaryService(SERVICE_UUID);
-            gattCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
-
+        function muatKonfigurasiAdmin() {
             try {
-                if (gattCharacteristic.properties && gattCharacteristic.properties.notify) {
-                    await gattCharacteristic.startNotifications();
-                    gattCharacteristic.removeEventListener('characteristicvaluechanged', onNotifikasiBLE);
-                    gattCharacteristic.addEventListener('characteristicvaluechanged', onNotifikasiBLE);
+                const raw = localStorage.getItem("vending_risol_cfg");
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    configToko = { ...configToko, ...parsed };
                 }
             } catch (_) {}
-
-            perbaruiStatusTombolBT('connected');
-            if (resetMotor && remainingStock > 0) {
-                const encoder = new TextEncoder();
-                await gattCharacteristic.writeValue(encoder.encode("RESET_STOK")).catch(() => {});
-            }
-            return true;
-        } catch (err) {
-            gattCharacteristic = null;
-            perbaruiStatusTombolBT('disconnected');
-            return false;
-        } finally {
-            isReconnecting = false;
+            perbaruiTampilan();
         }
-    }
 
-    function onNotifikasiBLE(event) {
-        const pesan = new TextDecoder().decode(event.target.value);
-        tanganiPesanESP32(pesan);
-    }
-
-    function pasangListenerPutusBT(device) {
-        if (!device) return;
-        device.removeEventListener('gattserverdisconnected', tanganiBluetoothTerputus);
-        device.addEventListener('gattserverdisconnected', tanganiBluetoothTerputus);
-    }
-
-    async function tanganiBluetoothTerputus() {
-        gattCharacteristic = null;
-        perbaruiStatusTombolBT('disconnected');
-        setStatus("⚠️ Koneksi Bluetooth terputus, mencoba menyambung ulang...", "#fef3c7", "#b45309");
-
-        for (let coba = 1; coba <= 2; coba++) {
-            await new Promise(r => setTimeout(r, 1200));
-            const berhasil = await sambungkanGattDariDevice(bluetoothDevice, false);
-            if (berhasil) {
-                setStatus("✓ Bluetooth tersambung kembali otomatis!", "#dcfce7", "#15803d");
+        // --- KOMUNIKASI BLUETOOTH LOW ENERGY (WEB BLUETOOTH) ---
+        async function hubungkanBluetooth() {
+            if (!navigator.bluetooth) {
+                alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome di Android/Desktop.");
                 return;
             }
-        }
-        setStatus("⚠️ Bluetooth terputus. Pembayaran dikunci hingga terhubung kembali.", "#fee2e2", "#b91c1c");
-    }
 
-    async function cobaPulihkanBluetoothOtomatis() {
-        if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
-        try {
-            const devices = await navigator.bluetooth.getDevices();
-            const esp = devices.find(d => d.name && d.name.startsWith('VendingRisol'));
-            if (esp) {
-                bluetoothDevice = esp;
-                pasangListenerPutusBT(bluetoothDevice);
-                setStatus("Menyambungkan ulang ke ESP32...", "#f3f4f6", "#4b5563");
-                const ok = await sambungkanGattDariDevice(bluetoothDevice, true);
-                if (ok) {
-                    setStatus("✓ Terhubung otomatis ke ESP32! Silakan pilih jumlah risol.", "#dcfce7", "#15803d");
-                }
-            }
-        } catch (_) {}
-    }
-
-    async function kembalikanConveyor(target) {
-        const label = target === 'ALL' ? 'semua conveyor (Motor 1–4)' : `Conveyor Motor ${target}`;
-        if (!confirm(`Putar balik ${label} untuk mengembalikan posisi conveyor ke semula?`)) {
-            return;
-        }
-
-        try {
-            const perintah = target === 'ALL' ? 'REWIND_ALL' : `REWIND_${target}`;
-            await kirimPerintahBluetooth(perintah);
-            setStatus(`⏪ Mengembalikan ${label} (berputar berlawanan arah)...`, "#fef3c7", "#92400e");
-        } catch (err) {
-            alert("Bluetooth belum terhubung ke ESP32. Hubungkan Bluetooth dulu.");
-        }
-    }
-
-    async function resetMotorESP32Manual() {
-        try {
-            await kirimPerintahBluetooth("RESET_STOK");
-            setStatus("Motor ESP32 di-reset: mulai kembali dari Motor 1.", "#dbeafe", "#1e40af");
-            alert("Perintah reset terkirim! ESP32 akan mulai dari Motor 1.");
-        } catch (err) {
-            alert("Bluetooth belum terhubung ke ESP32. Hubungkan Bluetooth dulu.");
-        }
-    }
-
-    async function terapkanStokHarian() {
-        const inputVal = parseInt(document.getElementById('cfg-daily-stock').value, 10);
-        if (isNaN(inputVal) || inputVal < 0) {
-            alert("Masukkan jumlah stok yang valid (0 atau lebih).");
-            return;
-        }
-        remainingStock = inputVal;
-        simpanSisaStok();
-        if (remainingStock > 0) {
-            await kirimPerintahBluetooth("RESET_STOK").catch(() => {});
-            tutupKartuRefund();
-        }
-        perbaruiTampilanStok();
-        alert("Stok risol diperbarui menjadi " + remainingStock + " pcs" + (gattCharacteristic ? " & ESP32 di-reset ke Motor 1." : "."));
-    }
-
-    function kosongkanStokSekarang() {
-        remainingStock = 0;
-        simpanSisaStok();
-        perbaruiTampilanStok();
-    }
-
-    function perbaruiTampilanStok() {
-        const soldOutCard = document.getElementById('sold-out-card');
-        const selectorBox = document.getElementById('selector-box');
-        const btnBeli = document.getElementById('btn-beli');
-        const stockPill = document.getElementById('stock-pill');
-
-        if (remainingStock <= 0) {
-            isSoldOut = true;
-            clearInterval(pollTimer);
-            isClaiming = false;
-            document.getElementById('qr-section').style.display = 'none';
-            soldOutCard.classList.add('active');
-            selectorBox.classList.add('hidden');
-            btnBeli.style.display = 'none';
-            stockPill.textContent = "STOK HABIS (0)";
-            stockPill.classList.add('empty');
-            setStatus("Risol hari ini sudah habis. Pembelian ditutup otomatis.", "#fef2f2", "#b91c1c");
-        } else {
-            isSoldOut = false;
-            soldOutCard.classList.remove('active');
-            selectorBox.classList.remove('hidden');
-            if (document.getElementById('qr-section').style.display !== 'block') {
-                btnBeli.style.display = 'block';
-            }
-            stockPill.textContent = "SISA STOK: " + remainingStock;
-            stockPill.classList.remove('empty');
-
-            const batasMaks = Math.min(5, remainingStock);
-            if (qty > batasMaks) qty = batasMaks;
-            if (qty < 1) qty = 1;
-            perbaruiLabelQtyHarga();
-            sinkronkanKunciPembayaran();
-        }
-    }
-
-    function perbaruiLabelQtyHarga() {
-        const totalHarga = qty * HARGA_PER_PCS;
-        document.getElementById('label-qty').innerText = qty;
-        document.getElementById('label-total').innerText = "Total: Rp " + totalHarga.toLocaleString('id-ID');
-    }
-
-    function perbaruiTampilanKunciAdmin() {
-        const panel = document.getElementById('admin-panel');
-        const btnBt = document.getElementById('btn-connect-bt');
-
-        panel.style.display = isAdminUnlocked ? 'block' : 'none';
-        if (isAdminUnlocked) {
-            btnBt.classList.remove('locked-ui');
-            btnBt.classList.add('unlocked');
-        } else {
-            btnBt.classList.remove('unlocked');
-            btnBt.classList.add('locked-ui');
-        }
-    }
-
-    function ketukAdminRahasia() {
-        if (isAdminUnlocked) {
-            kunciModeAdmin();
-            return;
-        }
-
-        const now = Date.now();
-        if (now - lastSecretTapAt > 3500) {
-            secretTapCount = 0;
-        }
-        lastSecretTapAt = now;
-        secretTapCount++;
-
-        if (secretTapCount >= 5) {
-            secretTapCount = 0;
-            const pinInput = prompt("Masukkan PIN Admin:");
-            if (pinInput === ADMIN_PIN) {
-                isAdminUnlocked = true;
-                perbaruiTampilanKunciAdmin();
-            } else if (pinInput !== null) {
-                alert("PIN salah.");
-            }
-        }
-    }
-
-    function kunciModeAdmin() {
-        isAdminUnlocked = false;
-        simpanKonfigurasiAdmin();
-        perbaruiTampilanKunciAdmin();
-    }
-
-    async function klikTombolBluetooth() {
-        if (bluetoothDevice && (!bluetoothDevice.gatt || !bluetoothDevice.gatt.connected)) {
-            setStatus("Menyambung ulang ke ESP32...", "#f3f4f6", "#4b5563");
-            const ok = await sambungkanGattDariDevice(bluetoothDevice, false);
-            if (ok) {
-                setStatus("✓ Bluetooth terhubung kembali!", "#dcfce7", "#15803d");
+            if (apakahBluetoothTerhubung()) {
+                bleDevice.gatt.disconnect();
+                perbaruiStatusBLE(false);
                 return;
             }
-        }
 
-        if (!isAdminUnlocked) return;
-        hubungkanBluetooth();
-    }
+            try {
+                setStatusBanner("Mencari perangkat VendingRisol_ESP32...", "working");
+                bleDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ namePrefix: "VendingRisol" }],
+                    optionalServices: [SERVICE_UUID]
+                });
 
-    function setStatus(teks, bg = "#f3f4f6", color = "#4b5563") {
-        const box = document.getElementById('status-box');
-        box.innerText = teks;
-        box.style.background = bg;
-        box.style.color = color;
-    }
+                bleDevice.addEventListener("gattserverdisconnected", () => {
+                    perbaruiStatusBLE(false);
+                    sedangMemproses = false;
+                    perbaruiTampilan();
+                    setStatusBanner("Koneksi Bluetooth ke mesin terputus.", "error");
+                });
 
-    function tampilkanBuktiRefund(orderInfo, jumlahKeluar) {
-        if (!orderInfo) return;
-        const kurang = Math.max(0, orderInfo.qtyPaid - jumlahKeluar);
-        const nominalRefund = kurang * HARGA_PER_PCS;
+                const server = await bleDevice.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                bleCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
 
-        const detailHtml =
-            `<strong>Order ID:</strong> ${orderInfo.orderId}<br>` +
-            `<strong>Waktu:</strong> ${orderInfo.paidAt}<br>` +
-            `<strong>Dibayar:</strong> ${orderInfo.qtyPaid} risol (Rp ${(orderInfo.qtyPaid * HARGA_PER_PCS).toLocaleString('id-ID')})<br>` +
-            `<strong>Keluar dari mesin:</strong> ${jumlahKeluar} risol<br>` +
-            `<strong>Selisih pengembalian:</strong> ${kurang} risol (Rp ${nominalRefund.toLocaleString('id-ID')})`;
+                await bleCharacteristic.startNotifications();
+                bleCharacteristic.addEventListener("characteristicvaluechanged", (event) => {
+                    const decoder = new TextDecoder("utf-8");
+                    const pesan = decoder.decode(event.target.value).trim();
+                    tanganiPesanESP32(pesan);
+                });
 
-        document.getElementById('refund-detail-text').innerHTML = detailHtml;
-
-        const teksWA = encodeURIComponent(
-            `Halo pengelola Vending Risol, transaksi saya sudah lunas tetapi risol tidak keluar penuh.\n` +
-            `Order ID: ${orderInfo.orderId}\n` +
-            `Dibayar: ${orderInfo.qtyPaid} pcs\n` +
-            `Keluar: ${jumlahKeluar} pcs\n` +
-            `Selisih: Rp ${nominalRefund.toLocaleString('id-ID')}`
-        );
-        document.getElementById('btn-wa-refund').href = `https://wa.me/${WA_PENGELOLA}?text=${teksWA}`;
-        document.getElementById('refund-card').classList.add('active');
-    }
-
-    function tutupKartuRefund() {
-        document.getElementById('refund-card').classList.remove('active');
-    }
-
-    function tanganiPesanESP32(pesanRaw) {
-        const pesan = pesanRaw.trim();
-        const upper = pesan.toUpperCase();
-
-        if (upper.startsWith("REWIND_PROSES:")) {
-            const m = pesan.substring(14);
-            setStatus(`⏪ Sedang mengembalikan Conveyor Motor ${m}...`, "#fef3c7", "#92400e");
-        } else if (upper.startsWith("REWIND_SELESAI:")) {
-            const target = pesan.substring(15);
-            const ket = target === "ALL" ? "Semua conveyor (1–4)" : `Conveyor Motor ${target}`;
-            setStatus(`✓ ${ket} sudah kembali ke posisi semula & siap diisi risol!`, "#dcfce7", "#15803d");
-        } else if (upper.startsWith("SELESAI:")) {
-            const bagian = pesan.substring(8).split("/");
-            if (bagian.length === 2) {
-                const keluar = parseInt(bagian[0], 10);
-                const total = parseInt(bagian[1], 10);
-                if (!isNaN(keluar) && !isNaN(total) && keluar < total && lastPaidOrder) {
-                    tampilkanBuktiRefund(lastPaidOrder, keluar);
-                    lastPaidOrder = null;
-                    return;
-                }
-            }
-            lastPaidOrder = null;
-            if (!isSoldOut) {
-                setStatus("Selesai! Silakan ambil risol Anda.", "#dcfce7", "#15803d");
-            }
-        } else if (upper.includes("HABIS")) {
-            if (lastPaidOrder) {
-                tampilkanBuktiRefund(lastPaidOrder, 0);
-                lastPaidOrder = null;
-            }
-            kosongkanStokSekarang();
-        } else if (pesan && !isSoldOut) {
-            setStatus("ESP32: " + pesan, "#ecfdf5", "#047857");
-        }
-    }
-
-    async function hubungkanBluetooth() {
-        try {
-            setStatus("Mencari perangkat Bluetooth...", "#f3f4f6", "#4b5563");
-            bluetoothDevice = await navigator.bluetooth.requestDevice({
-                filters: [
-                    { services: [SERVICE_UUID] },
-                    { namePrefix: 'VendingRisol' }
-                ],
-                optionalServices: [SERVICE_UUID, TX_CHARACTERISTIC_UUID]
-            });
-
-            pasangListenerPutusBT(bluetoothDevice);
-            const ok = await sambungkanGattDariDevice(bluetoothDevice, true);
-            if (ok) {
-                setStatus("✓ Terhubung ke ESP32! Silakan pilih jumlah risol.", "#dcfce7", "#15803d");
-            } else {
-                setStatus("Gagal koneksi Bluetooth.", "#fee2e2", "#b91c1c");
-            }
-        } catch (error) {
-            setStatus("Gagal koneksi Bluetooth: " + error.message, "#fee2e2", "#b91c1c");
-        }
-    }
-
-    async function kirimPerintahBluetooth(perintah) {
-        if (bluetoothDevice && (!bluetoothDevice.gatt || !bluetoothDevice.gatt.connected || !gattCharacteristic)) {
-            const reconnected = await sambungkanGattDariDevice(bluetoothDevice, false);
-            if (!reconnected) {
-                throw new Error("Koneksi Bluetooth ke ESP32 terputus.");
+                perbaruiStatusBLE(true);
+                setStatusBanner("Mesin terhubung! Siap menerima pesanan.", "success");
+            } catch (err) {
+                perbaruiStatusBLE(false);
+                setStatusBanner("Gagal menghubungkan Bluetooth: " + err.message, "error");
             }
         }
 
-        if (!gattCharacteristic) {
-            throw new Error("Bluetooth belum terhubung ke ESP32.");
-        }
-
-        const encoder = new TextEncoder();
-        await gattCharacteristic.writeValue(encoder.encode(perintah));
-    }
-
-    function ubahQty(delta) {
-        if (isSoldOut || remainingStock <= 0) return;
-        const batasMaks = Math.min(5, remainingStock);
-        qty += delta;
-        if (qty < 1) qty = 1;
-        if (qty > batasMaks) qty = batasMaks;
-        perbaruiLabelQtyHarga();
-    }
-
-    async function prosesBeli() {
-        // BLOKIR KERAS: Tolak pembuatan QRIS jika Bluetooth belum tersambung
-        if (!apakahBluetoothTerhubung()) {
-            sinkronkanKunciPembayaran();
-            setStatus("❌ Transaksi ditolak! Hubungkan Bluetooth ke mesin terlebih dahulu.", "#fee2e2", "#b91c1c");
-            alert("Mesin belum terhubung via Bluetooth! Silakan hubungkan Bluetooth dulu sebelum membayar.");
-            return;
-        }
-
-        if (isSoldOut || remainingStock <= 0) {
-            perbaruiTampilanStok();
-            return;
-        }
-        if (qty > remainingStock) {
-            qty = remainingStock;
-            perbaruiLabelQtyHarga();
-        }
-
-        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
-        const secret = document.getElementById('cfg-secret').value.trim();
-        const totalHarga = qty * HARGA_PER_PCS;
-
-        tutupKartuRefund();
-        isClaiming = false;
-        kunciPilihanJumlah(true);
-        document.getElementById('btn-beli').style.display = 'none';
-        setStatus("Membuat kode QRIS...", "#f3f4f6", "#4b5563");
-
-        try {
-            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=charge&qty=${qty}`);
-            const data = await res.json();
-
-            // Cek ulang koneksi Bluetooth sesaat sebelum QRIS ditampilkan ke layar
+        async function kirimPerintahBluetooth(teks) {
             if (!apakahBluetoothTerhubung()) {
-                batalkanTransaksi("❌ Pembayaran dibatalkan karena koneksi Bluetooth terputus saat membuat QRIS.");
-                return;
+                throw new Error("Bluetooth belum terhubung ke mesin ESP32.");
             }
-
-            if (data.ok) {
-                currentOrderId = data.order_id;
-                document.getElementById('qr-image').src = data.qr_url;
-                document.getElementById('qris-total-amount').innerText = "Rp " + totalHarga.toLocaleString('id-ID');
-                document.getElementById('qr-section').style.display = 'block';
-
-                setStatus("Menunggu pembayaran QRIS...", "#fef3c7", "#b45309");
-                pollTimer = setInterval(cekStatus, 3000);
+            const encoder = new TextEncoder();
+            const data = encoder.encode(teks);
+            if (bleCharacteristic.writeValueWithoutResponse) {
+                await bleCharacteristic.writeValueWithoutResponse(data);
             } else {
-                alert("Gagal membuat QRIS: " + (data.error || "Coba lagi"));
-                batalkanTransaksi("Gagal membuat QRIS.");
+                await bleCharacteristic.writeValue(data);
             }
-        } catch (err) {
-            alert("Gagal terhubung ke server pembayaran.");
-            batalkanTransaksi("Gagal terhubung ke server.");
-        }
-    }
-
-    async function cekStatus() {
-        if (isClaiming || !currentOrderId) return;
-
-        // Jika Bluetooth tiba-tiba terputus saat layar QRIS menunggu scan pembeli, langsung batalkan
-        if (!apakahBluetoothTerhubung()) {
-            batalkanTransaksi("⚠️ Koneksi Bluetooth terputus. Sesi pembayaran ditutup otomatis demi keamanan.");
-            return;
         }
 
-        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
-        const secret = document.getElementById('cfg-secret').value.trim();
+        function tanganiPesanESP32(pesanRaw) {
+            const pesan = pesanRaw.trim();
+            const upper = pesan.toUpperCase();
 
-        try {
-            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=status&order_id=${encodeURIComponent(currentOrderId)}`);
-            const data = await res.json();
-
-            if (data.ok && (data.status === "settlement" || data.status === "capture")) {
-                clearInterval(pollTimer);
-                isClaiming = true;
-                setStatus("Pembayaran LUNAS! Memverifikasi klaim...", "#dcfce7", "#15803d");
-                klaimDanDispense();
-            } else if (["expire", "cancel", "deny", "failure"].includes(data.status)) {
-                clearInterval(pollTimer);
-                batalkanTransaksi("Pembayaran dibatalkan atau kedaluwarsa.");
+            if (upper.startsWith("MULAI:")) {
+                const jml = pesan.split(":")[1];
+                setStatusBanner(`Membuka pintu & menyiapkan ${jml} risol...`, "working");
+            } else if (upper.startsWith("PROSES:")) {
+                const progres = pesan.split(":")[1];
+                setStatusBanner(`Mengeluarkan risol ke-${progres}...`, "working");
+            } else if (upper.startsWith("SELESAI:")) {
+                const hasil = pesan.split(":")[1] || "0/0";
+                const keluar = parseInt(hasil.split("/")[0], 10) || 0;
+                configToko.stok = Math.max(0, configToko.stok - keluar);
+                simpanKonfigurasiAdmin();
+                sedangMemproses = false;
+                perbaruiTampilan();
+                setStatusBanner(`Selesai! ${keluar} risol berhasil keluar. Silakan ambil pesanan Anda.`, "success");
+            } else if (upper === "HABIS") {
+                sedangMemproses = false;
+                perbaruiTampilan();
+                setStatusBanner("Perhatian: Jalur risol kosong / sensor tidak mendeteksi risol jatuh.", "error");
+            } else if (upper.startsWith("REWIND_PROSES:")) {
+                const jalur = pesan.split(":")[1];
+                setStatusBanner(`Menggulung mundur conveyor jalur ${jalur}...`, "working");
+            } else if (upper.startsWith("REWIND_SELESAI:")) {
+                const target = pesan.split(":")[1];
+                setStatusBanner(`Rewind jalur (${target}) selesai!`, "success");
+            } else if (upper.startsWith("BATT:")) {
+                const volt = parseFloat(pesan.substring(5));
+                if (!isNaN(volt)) {
+                    const battPill = document.getElementById("batt-pill");
+                    if (battPill) {
+                        battPill.textContent = `🔋 ${volt.toFixed(2)}V`;
+                        if (volt <= 6.4) {
+                            battPill.style.background = "#fee2e2";
+                            battPill.style.color = "#b91c1c";
+                            battPill.style.borderColor = "#fecaca";
+                        } else {
+                            battPill.style.background = "#eff6ff";
+                            battPill.style.color = "#1d4ed8";
+                            battPill.style.borderColor = "#bfdbfe";
+                        }
+                    }
+                }
             }
-        } catch (e) {}
-    }
+        }
 
-    async function klaimDanDispense() {
-        const proxyUrl = document.getElementById('cfg-proxy').value.trim();
-        const secret = document.getElementById('cfg-secret').value.trim();
-        let dataKlaim = null;
+        // --- EVENT LISTENER TOMBOL PEMBELI ---
+        document.getElementById("btn-connect-ble").addEventListener("click", hubungkanBluetooth);
 
-        try {
-            const res = await fetch(`${proxyUrl}?secret=${encodeURIComponent(secret)}&action=claim&order_id=${encodeURIComponent(currentOrderId)}`);
-            const data = await res.json();
+        document.getElementById("btn-minus").addEventListener("click", () => {
+            if (jumlahBeli > 1) {
+                jumlahBeli--;
+                perbaruiTampilan();
+            }
+        });
 
-            if (!data.ok) {
-                setStatus("Klaim gagal: " + (data.error || "tidak diketahui"), "#fee2e2", "#b91c1c");
+        document.getElementById("btn-plus").addEventListener("click", () => {
+            if (jumlahBeli < configToko.stok) {
+                jumlahBeli++;
+                perbaruiTampilan();
+            }
+        });
+
+        document.getElementById("btn-order").addEventListener("click", () => {
+            if (configToko.stok <= 0 || sedangMemproses) return;
+            const total = jumlahBeli * configToko.harga;
+            document.getElementById("qris-image").src = configToko.qrisDataUrl || DEFAULT_QRIS_SVG;
+            document.getElementById("qris-total").textContent = formatRupiah(total);
+            document.getElementById("qris-detail").textContent = `${jumlahBeli}x ${configToko.nama}`;
+            document.getElementById("modal-qris").classList.add("active");
+        });
+
+        document.getElementById("btn-close-qris").addEventListener("click", () => {
+            document.getElementById("modal-qris").classList.remove("active");
+        });
+
+        document.getElementById("btn-cancel-qris").addEventListener("click", () => {
+            document.getElementById("modal-qris").classList.remove("active");
+        });
+
+        document.getElementById("btn-confirm-paid").addEventListener("click", async () => {
+            document.getElementById("modal-qris").classList.remove("active");
+
+            if (!apakahBluetoothTerhubung()) {
+                setStatusBanner("Hubungkan Bluetooth ke mesin terlebih dahulu sebelum mengeluarkan risol!", "error");
                 return;
             }
 
-            dataKlaim = data;
-            lastPaidOrder = {
-                orderId: currentOrderId,
-                qtyPaid: data.qty,
-                paidAt: new Date().toLocaleString('id-ID')
+            try {
+                sedangMemproses = true;
+                perbaruiTampilan();
+                setStatusBanner(`Mengirim perintah keluarkan ${jumlahBeli} risol ke mesin...`, "working");
+                await kirimPerintahBluetooth(`DISPENSE_${jumlahBeli}`);
+            } catch (err) {
+                sedangMemproses = false;
+                perbaruiTampilan();
+                setStatusBanner("Gagal mengirim perintah ke ESP32: " + err.message, "error");
+            }
+        });
+
+        // --- EVENT LISTENER PANEL ADMIN ---
+        document.getElementById("btn-open-admin").addEventListener("click", () => {
+            document.getElementById("input-name").value = configToko.nama;
+            document.getElementById("input-price").value = configToko.harga;
+            document.getElementById("input-stock").value = configToko.stok;
+            document.getElementById("modal-admin").classList.add("active");
+        });
+
+        document.getElementById("btn-close-admin").addEventListener("click", () => {
+            document.getElementById("modal-admin").classList.remove("active");
+        });
+
+        document.getElementById("input-qris-file").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                configToko.qrisDataUrl = reader.result;
             };
+            reader.readAsDataURL(file);
+        });
 
-            remainingStock = Math.max(0, remainingStock - data.qty);
-            simpanSisaStok();
+        document.getElementById("btn-save-admin").addEventListener("click", () => {
+            const namaBaru = document.getElementById("input-name").value.trim();
+            const hargaBaru = parseInt(document.getElementById("input-price").value, 10);
+            const stokBaru = parseInt(document.getElementById("input-stock").value, 10);
 
-            await kirimPerintahBluetooth("DISPENSE_" + data.qty);
-            setStatus("Lunas! Risol sedang dikeluarkan. Selamat menikmati!", "#dcfce7", "#15803d");
-        } catch (err) {
-            const detail = err && err.message ? err.message : "kesalahan koneksi";
-            if (dataKlaim && lastPaidOrder) {
-                tampilkanBuktiRefund(lastPaidOrder, 0);
-                lastPaidOrder = null;
-                setStatus("Lunas, tetapi Bluetooth ke ESP32 terputus (" + detail + "). Gunakan bukti di atas.", "#fef3c7", "#92400e");
-            } else {
-                setStatus("Gagal memverifikasi klaim (" + detail + ").", "#fee2e2", "#b91c1c");
+            if (namaBaru) configToko.nama = namaBaru;
+            if (!isNaN(hargaBaru) && hargaBaru >= 0) configToko.harga = hargaBaru;
+            if (!isNaN(stokBaru) && stokBaru >= 0) configToko.stok = stokBaru;
+
+            simpanKonfigurasiAdmin();
+            perbaruiTampilan();
+            document.getElementById("modal-admin").classList.remove("active");
+            setStatusBanner("Pengaturan toko berhasil disimpan.", "success");
+        });
+
+        async function jalankanPerintahAdmin(cmd, label) {
+            try {
+                await kirimPerintahBluetooth(cmd);
+                setStatusBanner(`Perintah "${label}" dikirim ke mesin.`, "working");
+            } catch (err) {
+                setStatusBanner("Gagal: " + err.message, "error");
             }
-        } finally {
-            isClaiming = false;
-            setTimeout(() => {
-                resetTampilanAwal();
-                perbaruiTampilanStok();
-            }, 6000);
         }
-    }
 
-    function batalkanTransaksi(pesan) {
-        clearInterval(pollTimer);
-        isClaiming = false;
-        setStatus(pesan, "#f3f4f6", "#4b5563");
-        resetTampilanAwal();
-        perbaruiTampilanStok();
-    }
+        document.getElementById("btn-reset-jalur").addEventListener("click", () => jalankanPerintahAdmin("RESET_STOK", "Reset Status Jalur"));
+        document.getElementById("btn-rewind-all").addEventListener("click", () => jalankanPerintahAdmin("REWIND_ALL", "Rewind Semua Jalur"));
+        document.getElementById("btn-rewind-1").addEventListener("click", () => jalankanPerintahAdmin("REWIND_1", "Rewind Jalur 1"));
+        document.getElementById("btn-rewind-2").addEventListener("click", () => jalankanPerintahAdmin("REWIND_2", "Rewind Jalur 2"));
+        document.getElementById("btn-rewind-3").addEventListener("click", () => jalankanPerintahAdmin("REWIND_3", "Rewind Jalur 3"));
+        document.getElementById("btn-rewind-4").addEventListener("click", () => jalankanPerintahAdmin("REWIND_4", "Rewind Jalur 4"));
+        document.getElementById("btn-charger-on").addEventListener("click", () => jalankanPerintahAdmin("CHARGER_ON", "Charger HP ON"));
+        document.getElementById("btn-charger-off").addEventListener("click", () => jalankanPerintahAdmin("CHARGER_OFF", "Charger HP OFF"));
 
-    function resetTampilanAwal() {
-        currentOrderId = "";
-        isClaiming = false;
-        kunciPilihanJumlah(false);
-        document.getElementById('qr-section').style.display = 'none';
-        if (!isSoldOut && remainingStock > 0) {
-            document.getElementById('btn-beli').style.display = 'block';
-            sinkronkanKunciPembayaran();
+        // --- PEMANTAU BATERAI HP DISPLAY OTOMATIS (CAS DI <= 50%, MATI DI >= 85%) ---
+        let statusCasOtomatis = null;
+
+        async function pantauBateraiDisplay() {
+            if (!("getBattery" in navigator)) return;
+            try {
+                const battery = await navigator.getBattery();
+
+                const evaluasiBaterai = async () => {
+                    if (!apakahBluetoothTerhubung()) return;
+                    const persen = Math.round(battery.level * 100);
+
+                    if (persen <= 50 && statusCasOtomatis !== "ON") {
+                        await kirimPerintahBluetooth("CHARGER_ON").catch(() => {});
+                        statusCasOtomatis = "ON";
+                    } else if (persen >= 85 && statusCasOtomatis !== "OFF") {
+                        await kirimPerintahBluetooth("CHARGER_OFF").catch(() => {});
+                        statusCasOtomatis = "OFF";
+                    }
+                };
+
+                battery.addEventListener("levelchange", evaluasiBaterai);
+                setInterval(evaluasiBaterai, 30000);
+                evaluasiBaterai();
+            } catch (_) {}
         }
-    }
 
-    function kunciPilihanJumlah(isLocked) {
-        const box = document.getElementById('selector-box');
-        if (isLocked) {
-            box.style.opacity = '0.45';
-            box.style.pointerEvents = 'none';
-        } else {
-            box.style.opacity = '1';
-            box.style.pointerEvents = 'auto';
-        }
-    }
-
-    muatKonfigurasiAdmin();
-    perbaruiTampilanKunciAdmin();
-    sinkronkanKunciPembayaran();
-    setInterval(sinkronkanKunciPembayaran, 1000);
-    cobaPulihkanBluetoothOtomatis();
-</script>
+        muatKonfigurasiAdmin();
+        pantauBateraiDisplay();
+    </script>
 </body>
 </html>
