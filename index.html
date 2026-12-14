@@ -799,7 +799,7 @@
             <div class="lane-chip" data-lane="3"><span>Conv 4</span><b>–</b></div>
         </div>
 
-        <button type="button" class="btn-bt locked-ui" id="btn-connect-bt" onclick="klikTombolBluetooth()">
+        <button type="button" class="btn-bt unlocked" id="btn-connect-bt" onclick="klikTombolBluetooth()">
             📡 Hubungkan ke Mesin (Bluetooth)
         </button>
 
@@ -960,6 +960,7 @@
     let bluetoothDevice = null;
     let gattCharacteristic = null;
     let isReconnecting = false;
+    let gattError = "";
 
     let qty = 1;
     let remainingStock = 10;
@@ -1287,12 +1288,24 @@
         if (!device) return false;
         if (isReconnecting) return false;
         isReconnecting = true;
+        gattError = "";
 
         try {
-            const server = await device.gatt.connect();
+            // Kadang koneksi pertama gagal tepat setelah perangkat dipilih; coba sekali lagi.
+            let server = null;
+            for (let percobaan = 1; percobaan <= 2; percobaan++) {
+                try {
+                    server = await device.gatt.connect();
+                    break;
+                } catch (e) {
+                    gattError = e && e.message ? e.message : String(e);
+                    if (percobaan === 2) throw e;
+                    await new Promise(r => setTimeout(r, 800));
+                }
+            }
+
             const service = await server.getPrimaryService(SERVICE_UUID);
             gattCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
-
             try {
                 if (gattCharacteristic.properties && gattCharacteristic.properties.notify) {
                     await gattCharacteristic.startNotifications();
@@ -1308,6 +1321,7 @@
             }
             return true;
         } catch (err) {
+            gattError = err && err.message ? err.message : String(err);
             gattCharacteristic = null;
             perbaruiStatusTombolBT("disconnected");
             return false;
@@ -1361,44 +1375,64 @@
     }
 
     async function klikTombolBluetooth() {
-        if (bluetoothDevice && (!bluetoothDevice.gatt || !bluetoothDevice.gatt.connected)) {
+        if (apakahBluetoothTerhubung()) {
+            setStatus("✓ Sudah terhubung ke mesin.", "ok");
+            return;
+        }
+
+        // Coba sambung ulang ke perangkat yang izinnya sudah tersimpan
+        if (bluetoothDevice && bluetoothDevice.gatt) {
             setStatus("Menyambung ulang ke mesin…", "working");
             const ok = await sambungkanGattDariDevice(bluetoothDevice, false);
             if (ok) {
                 setStatus("✓ Bluetooth terhubung kembali!", "ok");
                 return;
             }
+            setStatus("Gagal menyambung ulang. Ketuk tombol ini sekali lagi untuk memilih perangkat.", "warn");
+            return;
         }
 
-        if (!isAdminUnlocked) return;
         hubungkanBluetooth();
     }
 
     async function hubungkanBluetooth() {
         if (!navigator.bluetooth) {
-            tampilkanToast("Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android.", "err");
-            setStatus("❌ Browser tidak mendukung Web Bluetooth. Gunakan Chrome Android.", "err");
+            tampilkanToast("Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android/Windows.", "err");
+            setStatus("❌ Browser tidak mendukung Web Bluetooth. Gunakan Chrome.", "err");
             return;
         }
         try {
-            setStatus("Mencari perangkat Bluetooth…", "working");
+            setStatus("Membuka pemilih perangkat Bluetooth…", "working");
             bluetoothDevice = await navigator.bluetooth.requestDevice({
                 filters: [
                     { services: [SERVICE_UUID] },
                     { namePrefix: "VendingRisol" }
                 ],
-                optionalServices: [SERVICE_UUID, TX_CHARACTERISTIC_UUID]
+                optionalServices: [SERVICE_UUID]
             });
 
             pasangListenerPutusBT(bluetoothDevice);
+            setStatus("Menghubungkan ke " + (bluetoothDevice.name || "mesin") + "…", "working");
             const ok = await sambungkanGattDariDevice(bluetoothDevice, true);
             if (ok) {
                 setStatus("✓ Terhubung ke mesin! Silakan pilih jumlah risol.", "ok");
+                tampilkanToast("Mesin terhubung.", "ok");
             } else {
-                setStatus("Gagal koneksi Bluetooth.", "err");
+                setStatus("Perangkat ditemukan, tetapi gagal tersambung ke layanan mesin" +
+                    (gattError ? " (" + gattError + ")" : "") +
+                    ". Pastikan mesin tidak sedang terhubung ke HP lain, lalu coba lagi.", "err");
             }
         } catch (error) {
-            setStatus("Gagal koneksi Bluetooth: " + error.message, "err");
+            const nama = error && error.name ? error.name : "";
+            if (nama === "NotFoundError") {
+                setStatus("Tidak ada perangkat yang dipilih. Pastikan Bluetooth HP menyala dan mesin sedang menyala, lalu coba lagi.", "warn");
+            } else if (nama === "SecurityError") {
+                setStatus("Izin Bluetooth ditolak atau sesi terlalu lama. Muat ulang halaman lalu ketuk tombol sekali lagi.", "err");
+            } else if (nama === "NetworkError") {
+                setStatus("Gagal menyambung ke mesin (Bluetooth terputus). Dekatkan HP ke mesin lalu coba lagi.", "err");
+            } else {
+                setStatus("Gagal koneksi Bluetooth: " + (error.message || error), "err");
+            }
         }
     }
 
@@ -1546,14 +1580,12 @@
         const btnBt = document.getElementById("btn-connect-bt");
 
         panel.style.display = isAdminUnlocked ? "block" : "none";
-        if (isAdminUnlocked) {
-            btnBt.classList.remove("locked-ui");
-            btnBt.classList.add("unlocked");
-            perbaruiLaneStrip();
-        } else {
-            btnBt.classList.remove("unlocked");
-            btnBt.classList.add("locked-ui");
-        }
+
+        // Tombol Bluetooth selalu bisa dipakai; admin hanya membuka panel kontrol.
+        btnBt.classList.remove("locked-ui");
+        btnBt.classList.add("unlocked");
+
+        if (isAdminUnlocked) perbaruiLaneStrip();
     }
 
     function ketukAdminRahasia() {
